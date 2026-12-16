@@ -11,7 +11,7 @@ The [MIT License](LICENSE) covers the RoC integration code and controller.
 | Training utilities bearing NVIDIA headers | NVIDIA | [Apache-2.0](policy/licenses/Apache-2.0.txt) |
 | Monitor backbone wrappers, collator and progress utilities | [Robometer](https://github.com/robometer/robometer) | [MIT per upstream README](monitor/NOTICE.md) |
 
-The online task-state monitor and low-level policy are initialized with pretrained weights from [Robometer](https://arxiv.org/abs/2603.02115) and [FastWAM](https://arxiv.org/abs/2603.16666), respectively.
+RoC initializes the online task-state monitor with pretrained weights from [Robometer](https://arxiv.org/abs/2603.02115) and the policy’s video expert with pretrained weights from [Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B).
 
 The gripper geometry in `event_trigger/skills/hybrid-policy/robot_tool_anatomy.json` is derived from the ALOHA AgileX robot description in [RMBench](https://github.com/RoboTwin-Platform/RMBench).
 

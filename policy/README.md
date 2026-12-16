@@ -1,6 +1,6 @@
 # Low-Level Policy
 
-RoC extends [FastWAM](https://arxiv.org/abs/2603.16666) with visual memory and subtask conditioning. The policy is initialized from pretrained FastWAM weights and fine-tuned to predict actions from the current subtask instruction, robot state, and visual history.
+RoC extends [FastWAM](https://arxiv.org/abs/2603.16666) with visual memory and subtask conditioning. The video expert is initialized with pretrained weights from [Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B). The action expert loads its backbone parameters from `model.action_dit_pretrained_path`.
 
 ## Demonstration sampling
 
@@ -16,7 +16,7 @@ The [video and action experts](src/policy/models/wan22/policy.py) share attentio
 
 In simulation, the policy is fine-tuned on 50 [RMBench](https://huggingface.co/datasets/TianxingChen/RMBench) trajectories per task. For each real-robot task, the policy is fine-tuned on 80 demonstrations for 80,000 steps with a batch size of 64.
 
-[`policy-train`](src/policy/train.py) passes the [configuration](configs/train.yaml) to [`run_training`](src/policy/runtime.py). `POLICY_MODEL_ROOT` locates the Wan backbone, VAE, and T5 assets. `model.action_dit_pretrained_path` initializes the action expert. The configuration defaults to a batch size of 8 and a learning rate of `1e-5`.
+[`policy-train`](src/policy/train.py) passes the [configuration](configs/train.yaml) to [`run_training`](src/policy/runtime.py). `POLICY_MODEL_ROOT` locates the Wan backbone, VAE, and T5 assets. The configuration defaults to a batch size of 8 and a learning rate of `1e-5`.
 
 The [trainer](src/policy/trainer.py) saves `config.yaml` and checkpoints under `output_dir` by default. When `resume` points to a checkpoint file, the trainer loads the model parameters before constructing the optimizer. A training-state directory also restores the optimizer and step counter.
 

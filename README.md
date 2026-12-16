@@ -14,7 +14,7 @@ In simulation, the monitor and policy are fine-tuned on [RMBench demonstrations]
 
 The online task-state monitor is initialized with pretrained weights from [Robometer](https://arxiv.org/abs/2603.02115). Its Qwen3-VL backbone encodes visual history and completed subtasks. Training combines progress estimation, binary transition prediction, and language modeling for subtask generation.
 
-The low-level policy is initialized with pretrained weights from [FastWAM](https://arxiv.org/abs/2603.16666). During fine-tuning, the policy jointly predicts future video and robot actions conditioned on the current subtask instruction, robot state, and visual history.
+The low-level policy extends the [FastWAM](https://arxiv.org/abs/2603.16666) architecture with visual memory and subtask conditioning. Its video expert is initialized with pretrained [Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) weights. The policy jointly predicts future video and robot actions given the current subtask instruction, robot state, and visual history.
 
 ## Implementation
 
