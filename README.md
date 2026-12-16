@@ -1,67 +1,25 @@
 # RoC: Reasoning on Call
 
-[Project Website](https://exploreing2333.github.io/RoC/) · [Paper and Supplement](assets/papers/roc-paper-and-supplement.pdf) · [arXiv](https://arxiv.org/abs/2611.26341)
+[Project page](https://exploreing2333.github.io/RoC/) · [Paper and supplement](assets/papers/roc-paper-and-supplement.pdf) · [arXiv](https://arxiv.org/abs/2611.26341) · [License](LICENSE)
 
-RoC combines a visual progress monitor, a video/action policy, and an event-driven controller. The monitor estimates progress and proposes the next subtask. The policy predicts actions for the current subtask. The controller schedules reviews, executes approved action prefixes, and commits subtask transitions.
+## Method
 
-## Repository Organization
+RoC distinguishes errors in motion execution from errors in subtask selection. A visual monitor estimates progress within the current subtask and proposes its successor. A drop in progress, a transition request, or a critical contact event triggers agent review.
 
-| Directory | Contents | Entry point |
+For an execution error, the agent retains the current goal and corrects the motion. For a planning error, it revises the proposed subtask. Once the current subtask is complete, the controller updates memory, discards queued actions for the previous goal, and conditions the policy on the accepted successor.
+
+## Training
+
+The monitor and policy are trained on [RMBench demonstrations](https://huggingface.co/datasets/TianxingChen/RMBench).
+
+The monitor uses Qwen3-VL to encode visual history and completed subtasks. Training combines progress estimation, binary transition prediction, and language modeling for subtask generation.
+
+The policy jointly predicts future video and robot actions. Its video and action experts share attention over camera observations, visual memory, and the current instruction.
+
+## Implementation
+
+| Component | Entry point | Configuration |
 | --- | --- | --- |
-| [`event_trigger/`](event_trigger/README.md) | Controller, actor transport, runtime configuration, and interface documentation | `event-trigger` |
-| [`monitor/`](monitor/README.md) | Progress model, dataset reader, and training implementation | `monitor-train` |
-| [`policy/`](policy/README.md) | Video/action model, prepared-sample reader, and training implementation | `policy-train` |
-| `tests/` | Tests of interactions between the three packages | `python -m pytest tests -q` |
-| `tools/` | Source auditing, verification, and archive construction | `python tools/verify.py` |
-| `assets/` | Paper, figures, and demonstration media for the project website | — |
-
-## Software Environment
-
-RoC uses Python 3.10 or later, PyTorch 2.8, torchvision 0.23, and Transformers 4.57.6.
-
-```bash
-git clone https://github.com/exploreing2333/RoC.git
-cd RoC
-python -m pip install './event_trigger[test]' './monitor[test]' './policy[test]'
-event-trigger inspect --schema
-```
-
-The online provider runs the policy and monitor on separate GPUs. The monitor worker requires FlashAttention 2.
-
-```bash
-python -m pip install './monitor[flash]'
-```
-
-If the monitor worker uses a separate Python environment, install the monitor package there and set `MONITOR_PYTHON` to that environment's Python executable. Direct monitor construction uses SDPA by default.
-
-## Training Procedure
-
-The monitor and policy are trained on demonstrations from [RMBench](https://huggingface.co/datasets/TianxingChen/RMBench).
-
-### Monitor
-
-Prepare a JSONL dataset following the `ProgressSample` schema. Each row contains RGB frame paths, causal frame indices, validity masks, progress targets, subtask annotations, and completion labels. Copy `monitor/configs/train.yaml` to the experiment directory and set `model.base_model_id` to the local Qwen3-VL model directory.
-
-```bash
-monitor-train \
-  --config /external/monitor/train.yaml \
-  --dataset /external/data/monitor/samples.jsonl \
-  --output /external/monitor/trained
-```
-
-The output directory contains model parameters, processor and tokenizer files, and `monitor.yaml`. The optional `--checkpoint` argument initializes parameters from an existing monitor checkpoint. See [Monitor training](monitor/README.md#training-procedure) for the dataset schema and distributed training commands.
-
-### Policy
-
-Prepare tensor samples and a manifest with format identifier `roc.policy.samples.v1`. Each sample contains video observations, joint actions and states, text embeddings, and the episode-initial and recent-frame memory tensors. Copy `policy/configs/train.yaml` to the experiment directory. Set `data.train.manifest`, `model.action_dit_pretrained_path`, and `output_dir`, then supply the foundation-model asset root:
-
-```bash
-export POLICY_MODEL_ROOT=/external/models
-policy-train --config /external/policy/train.yaml
-```
-
-The trainer writes `config.yaml` and checkpoints to the configured output locations. Retain the training normalization statistics as `dataset_stats.json` for deployment. See [Policy training](policy/README.md#training-procedure) for tensor shapes, preprocessing, distributed training, and resuming a run.
-
-## License
-
-Original integration code is distributed under the [MIT License](LICENSE). See [NOTICE.md](NOTICE.md) for third-party sources and license terms.
+| [Monitor](monitor/README.md) | [`monitor-train`](monitor/src/monitor/train.py) | [`monitor/configs/train.yaml`](monitor/configs/train.yaml) |
+| [Policy](policy/README.md) | [`policy-train`](policy/src/policy/train.py) | [`policy/configs/train.yaml`](policy/configs/train.yaml) |
+| [Controller](event_trigger/README.md) | [`event-trigger`](event_trigger/src/event_trigger/launcher/cli.py) | [`providers.example.json`](event_trigger/config/providers.example.json) |

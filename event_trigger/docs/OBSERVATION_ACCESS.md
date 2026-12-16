@@ -1,11 +1,13 @@
-# Observation and history access
+# Observations and execution history
 
-An actor review is bound to an immutable episode, request ID and physical step. The public packet contains current robot state, the current monitor subtask, eligible decisions and image references. It must not expose environment reward labels, object ground truth, hidden task state or other episodes.
+Each review identifies an episode, a request, and a physical step. The actor receives the instruction, current subtask, measured robot state, camera images, and available decisions. Episode history contains earlier observations, executed actions, and controller acknowledgements.
 
-A history query may retrieve only observations already recorded in the current episode. Source images retain their original causal identity. Detail crops, comparisons and rendered views identify their source frames; they do not create new observations. Duplicate image requests reuse the same verified delivery when appropriate.
+## Camera observations
 
-Action execution produces acknowledgements and an append-only journal. Queue changes and external corrections invalidate stale proposals. Accepted action prefixes remain tied to the exact reviewed proposal; replaying a transport request cannot re-execute a physical dispatch. Subtask memory commits reference an existing proposal and the observed source clock.
+The main camera captures scene layout and transport. The wrist cameras capture local interactions. Crops and comparisons retain the source frame IDs. The history reader indexes observations by acknowledged action and substeps by action and physics tick.
 
-Robot tracking evidence establishes command execution, not task completion or contact. The actor assesses visible outcomes before approving a semantic handoff. Camera interpretation and robot geometry come from the configured embodiment contract. The provided controller assumes world-frame EEF poses in meters with wxyz quaternions, six arm joints plus one gripper command per arm, and the tool reference documented in the environment interface; an environment with different semantics needs an explicit compatible adapter.
+## Execution records
 
-The controller stores observations, receipts and diagnostics outside the source tree.
+The controller appends each executed command and its acknowledgement to the episode journal. A review refers to one action sequence at a particular step. Corrections invalidate pending actions. The controller matches repeated requests against the journal to prevent duplicate execution.
+
+The [environment interface](INTERFACES.md) expresses end-effector positions in world-frame meters and orientations as `wxyz` quaternions. The agent evaluates the visible effect of the motion before approving a transition.

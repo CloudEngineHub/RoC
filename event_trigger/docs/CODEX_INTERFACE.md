@@ -1,11 +1,13 @@
 # Actor transport
 
-The controller supports a local actor channel and a stdio JSON-RPC app-server transport. Both use the same structured decision schema, event evidence and execution admission checks.
+The [local channel](../src/event_trigger/launcher/local_actor.py) and [JSON-RPC adapter](../src/event_trigger/adapters/codex.py) share a [decision schema](INTERFACES.md). A review binds the actor’s response to the current episode, request, proposal, and physical step.
 
-The local channel waits for an authorized actor to answer each review. `event-trigger actor-task --run /external/run` produces the prompt and commands for that run's frozen source.
+## Local channel
 
-The app-server adapter is provided by `event_trigger.adapters.codex`. The caller supplies the executable and credentials. The isolated actor launch uses Linux chroot and requires root privileges during setup. The child drops to an unprivileged uid before execution. The local actor channel does not create this jail. `DecisionTransport` implements request, notify, next_message and close. The session initializes the server, starts one persistent thread, submits turns with the current output schema and consumes notifications through completion. Only completed structured decisions can reach execution admission. An uncertain physical dispatch is not automatically replayed.
+`event-trigger actor-task` returns the prompt and commands associated with the controller snapshot for a run. The channel waits for the actor’s response to the pending review.
 
-The configured model and reasoning effort are recorded in the deployment. The actor receives public observations and execution evidence through the controller's scoped tools. Environment internals, reward labels, hidden task state and unrelated episodes remain outside that interface.
+## App server
 
-See `event_trigger.policy_agent.robodojo` for the transport implementation and [Integration interfaces](INTERFACES.md) for decision and execution contracts.
+The app server communicates over standard input and output. `DecisionTransport` exposes `request`, `notify`, `next_message`, and `close`. The session maintains one thread, submits each review with the active schema, and forwards completed decisions to the controller.
+
+The launcher sets up a Linux chroot with root privileges and runs the actor under an unprivileged user ID. The deployment records the model and reasoning effort. The actor receives [observations and execution records](OBSERVATION_ACCESS.md) for the active episode.

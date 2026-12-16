@@ -19,11 +19,7 @@ def memory_indices(frame, subtask_start, offset=8):
 
 
 class PreparedDataset(Dataset):
-    """Load preprocessed samples listed by a portable JSON manifest.
-
-    Each sample is a tensor-only torch file with the fields accepted by
-    Policy.build_inputs. No task identifiers or label-rewriting rules are used.
-    """
+    """Load training samples from a roc.policy.samples.v1 manifest."""
 
     def __init__(self, manifest, **kwargs):
         self.manifest = Path(manifest).expanduser().resolve()

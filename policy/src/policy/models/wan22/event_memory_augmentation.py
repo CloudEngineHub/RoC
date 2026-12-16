@@ -1,8 +1,4 @@
-"""Causal, group-shared augmentation of *inputs*, never of final-layer KV.
-
-The init anchor is immutable. Current images, state, text and action/video
-targets are not altered. No cross-episode replacement or privileged labels.
-"""
+"""Augment recent visual memory within each sample group while preserving the initial frame."""
 
 from __future__ import annotations
 

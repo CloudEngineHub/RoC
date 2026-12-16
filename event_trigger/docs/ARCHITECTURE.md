@@ -1,56 +1,23 @@
-# Architecture
+# Control cycle
 
-Event Trigger separates action prediction, progress monitoring and event-driven reasoning. The controller owns execution admission and semantic transactions. Model providers own their neural state, and an external environment owns the robot or simulator.
+The [controller](../src/event_trigger/engine/combined_session.py) coordinates a policy (`System0`), a monitor (`System05`), and a reasoning agent. [`attached_system05`](../src/event_trigger/bindings.py) connects the controller to the policy’s monitor instance. Both components read the same subtask history.
 
-## Control cycle
+## Action prediction
 
-1. The environment supplies RGB observations and measured robot state. The policy ingests every executed source step and maintains its action queue.
-2. The monitor evaluates local progress at the configured source-frame cadence. Its binary event readout requests language generation at initialization or an advance event.
-3. The policy proposes a 32-action chunk conditioned on the monitor's committed current subtask.
-4. An eligible review event creates an immutable request with current evidence, the exact candidate and the legal decision schema.
-5. An approved prefix executes once. Every acknowledgement is recorded before the next proposal or semantic transaction.
-6. Completion review may commit the pending successor, request another proposal or apply an explicit semantic correction. A commit invalidates stale policy actions and starts the next subtask's memory interval.
+The policy predicts a sequence of 32 joint targets from three camera views, the current robot state, and the accepted subtask. Visual memory includes the initial frame and the observation eight steps earlier when it belongs to the same subtask. The policy caches attention keys and values for these observations.
 
-Events include initial-goal review, progress decline, semantic transitions, declared interactions and execution failures. Interaction guidance uses the monitor's current subtask and the actor's explicit arm declaration.
+## Review scheduling
 
-## Components
+The monitor estimates local progress and predicts whether the subtask should change. Initialization and advance events trigger language decoding. The monitor stores a proposed successor separately from the active subtask, so progress estimation continues during review.
 
-| Component | Main modules | State owner |
-| --- | --- | --- |
-| Controller | `event_trigger.engine.combined_session`, `event_trigger.engine.hybrid_session` | Execution queue, ownership, review requests and accepted prefixes |
-| Review and evidence | `event_trigger.launcher`, `event_trigger.policy_agent.robodojo.skill` | Event delivery, decisions, source-bound image receipts and history |
-| Monitor | `monitor.conditioner`, `monitor.client` | Current subtask, completed memory, numeric clock and pending transition |
-| Policy | `policy.provider`, `policy.models.wan22` | Diffusion model, current observation, action queue and visual memory caches |
-| Environment | Deployment-supplied factory | Physical state, camera acquisition, actuation, kinematics and recorders |
+A review request binds the current observation, subtask, and proposed actions to a specific execution step. The agent evaluates the previous outcome and the intended effect of the next motion. It selects an action prefix, corrects the trajectory, or revises the goal.
 
-The controller's `System0` and `System05` interfaces correspond to policy and monitor. `event_trigger.bindings.attached_system05` attaches the policy's existing conditioner so neural progress updates and semantic transactions operate on the same state.
+## Execution repair
 
-## Monitor
+A local correction edits joint commands or supplies end-effector targets. During direct recovery, the agent controls the remainder of the active subtask. The controller records each executed command and the resulting observation. A new physical step or a change in the proposed actions invalidates an outstanding review.
 
-The monitor uses a Qwen3-VL backbone, ten-bin C51 progress and a tied binary keep/advance readout. The temporal layout retains frame zero, up to four completed-subtask starts and recent observations of the current subtask. Invalid historical slots are masked. Completed language memory is explicit, and the numeric readout uses the causal visual prefix.
+## Subtask transition
 
-Language generation returns `current_subtask` and `memory_update`. An advance must acknowledge the currently committed subtask. In transactional mode, a valid successor becomes a proposal and leaves committed memory unchanged. While a proposal is pending, later observations can update numeric evidence without creating a second semantic transition. Commit validates proposal identity, active index, memory acknowledgement and source history. Each commit advances the event index by one at the current observation.
+The agent compares the observed result with the current goal. If the goal is complete, it reviews the proposed successor. The controller checks the proposal ID, current subtask index, and memory version before committing the transition. Each commit advances the index once, invalidates queued actions, and starts a new visual memory interval.
 
-With `event_instance_memory` enabled, repeated subtask labels can refer to distinct events.
-
-## Policy
-
-The video and action experts share attention and positional coordinates. In addition to current visual state, the policy receives frame-zero memory and one recent frame at `t - 8`. Recent memory is valid only when that frame belongs to the committed current subtask. A new event index establishes a boundary even if its text repeats. Training computes gradients through the visual projection. Inference reuses cached prefix keys and values.
-
-The supplied policy contract uses three cameras, absolute 14-dimensional joint actions and a 32-action horizon. Training video samples contain the current image and eight future images at four-step intervals. Online subtask text is encoded with an external T5 model. Numeric monitor progress controls review scheduling; the selected policy configuration does not add a numeric progress conditioning channel.
-
-## Execution and ownership
-
-The policy normally owns action proposal generation. A review can accept a prefix of 1–32 exact commands, request a bounded correction or enter exclusive direct recovery. Mixed corrections retain the current ownership and interaction record. Exclusive direct control executes explicit EEF targets against the environment's guarded controller. The actor uses visual observations to assess contact and task completion.
-
-Press guidance depends on the current subtask and the declared arm. The host records actuation and retreat acknowledgements. The actor checks the visible effect. Successor approval uses factual completed memory and the current pending proposal.
-
-Admission rejects stale requests, changed physical steps and mismatched candidate identities. If a response is lost, the controller checks the execution record before proceeding to avoid repeating a command.
-
-## Isolation and reproducibility
-
-The launcher freezes controller source, prompts and configuration outside the repository before execution. The frozen manifest records file hashes. Model receipts record checkpoint paths and runtime settings.
-
-The environment is configured through the provider factory. The actor receives current-episode public evidence through scoped tools. Credentials and runtime journals remain outside the source tree.
-
-See [Integration interfaces](INTERFACES.md) for coordinate conventions and control limits.
+A correction to an unfinished goal preserves the completed history and the current index. The policy replans from the corrected goal. With `event_instance_memory` enabled, repeated labels can identify distinct subtask occurrences.

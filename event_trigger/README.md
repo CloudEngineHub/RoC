@@ -1,48 +1,17 @@
-# Event Trigger
+# Event-Triggered Control
 
-Event Trigger schedules reviews, checks proposed actions, records execution, and commits subtask transitions. The policy, monitor, and environment connect through the [component interfaces](docs/INTERFACES.md).
+The [controller](src/event_trigger/engine/combined_session.py) reviews the initial goal, then schedules further reviews on progress decline, proposed subtask transitions, critical interactions, and execution failures. Between reviews, the robot executes approved prefixes of the policy’s action sequence.
 
-## Install
+## Execution repair
 
-Run these commands from `event_trigger/` with Python 3.10 or later.
+The agent compares the observed outcome with the active goal and checks the next proposed motion. It can shorten the action prefix, edit joint commands, or specify end-effector targets. The active subtask remains fixed during repair.
 
-```bash
-python -m pip install '.[test]'
-event-trigger inspect --schema
-```
+## Plan revision
 
-The package installs runtime resources under `share/event-trigger`. The command `python -m event_trigger.launcher.cli` is equivalent to `event-trigger`. Set `EVENT_TRIGGER_PYTHON` to select the interpreter for `bin/event-trigger`.
+The monitor holds a proposed successor until the agent evaluates the current subtask. The agent accepts the proposal, requests a replacement, or supplies a corrected goal. A committed transition updates memory and invalidates actions conditioned on the previous goal.
 
-## Configure and run
+## Implementation
 
-Copy `config/providers.example.json` outside the source tree and supply local paths for policy assets, monitor assets and an environment factory. `config/providers.generic.example.json` documents the interface for custom providers.
+[`event-trigger`](src/event_trigger/launcher/cli.py) binds the policy, monitor, and environment through [provider factories](config/providers.example.json). The policy and controller share the same monitor state through `attached_system05`.
 
-```bash
-export EVENT_TRIGGER_CONFIG=/external/deployment/providers.json
-export EVENT_TRIGGER_RUNS=/external/runs
-event-trigger doctor --config "$EVENT_TRIGGER_CONFIG"
-event-trigger plan --task episode --seed 100000 --episode-index 0
-```
-
-`doctor` validates the installation and provider configuration. `plan` prints the episode configuration. `run` freezes the controller and starts the environment. The local channel waits for actor decisions. The app-server transport requires an executable and credentials.
-
-## Reference
-
-- [Architecture](docs/ARCHITECTURE.md)
-- [Component interfaces](docs/INTERFACES.md)
-- [Model configuration](docs/ASSETS.md)
-- [Actor transport](docs/CODEX_INTERFACE.md)
-- [Runtime review instructions](docs/SKILLS.md)
-
-## Development and packaging
-
-Regenerate the manifests after changing source or runtime resources. Building the wheel requires the `build` package.
-
-```bash
-python tools/seal_package.py
-python tools/check_independence.py
-python -m pytest tests -q
-python -m build
-```
-
-See [NOTICE.md](NOTICE.md) for attribution.
+[Control cycle](docs/ARCHITECTURE.md) · [Interfaces](docs/INTERFACES.md) · [Model configuration](docs/ASSETS.md) · [Actor transport](docs/CODEX_INTERFACE.md) · [Review phases](docs/SKILLS.md) · [Observations](docs/OBSERVATION_ACCESS.md)

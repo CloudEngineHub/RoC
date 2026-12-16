@@ -1,4 +1,4 @@
-"""Train the monitor on a portable prepared JSONL dataset."""
+"""Train the visual progress monitor on annotated trajectories."""
 
 import argparse
 from pathlib import Path

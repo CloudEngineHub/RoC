@@ -1,4 +1,4 @@
-"""Causal online counterpart of EventAnchorLatentStore (no environment labels)."""
+"""Visual memory for the initial frame and recent subtask observations."""
 
 from __future__ import annotations
 

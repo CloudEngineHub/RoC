@@ -22,7 +22,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "27b5de651216690a603f360c02bf359fc504731a156bc2a01f578c25cd582a37"
+      "sha256": "b90728c9401a6e45874a431fb5ab24ccf810fe3b786dcb687bb64586e16e8d2e"
     },
     {
       "path": "assets/prompt_integrity.json",
@@ -66,15 +66,15 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "sha256": "f72fbd90936c3c1ce814f39bff08b41b5f448f4a7cc7fbd6a7325f36db6d3a3e"
+      "sha256": "efa480e3189839000b21466e4cc4723885a24f7ce7771aaf94f704078333672e"
     },
     {
       "path": "docs/ASSETS.md",
-      "sha256": "3e916bdeb5cb0c23d3af8eecd5b7ee04f51fdbe34321c27a58849f18522a8297"
+      "sha256": "098fe7129baa9fc7ca16f89777d31647fb3f5bbfbd9e68ecf9bd61953535d98a"
     },
     {
       "path": "docs/CODEX_INTERFACE.md",
-      "sha256": "bad9bdd075bbe166debc1c282659f631f63699ef714824d49b4afa95c11b4c2d"
+      "sha256": "476e6b8e4691f0585c1c27031966699d22bf79c932361fc5dbc0528dcdca28b9"
     },
     {
       "path": "docs/CONTROL_BASELINE.json",
@@ -86,15 +86,15 @@
     },
     {
       "path": "docs/INTERFACES.md",
-      "sha256": "bfb9baed4db9be16813cbc4e5926834954990a5e53aa153223b23626f9fa61da"
+      "sha256": "d905c84ad39b6861591cd69a1e223aa112ce73d87236daec55ff74f4407930ca"
     },
     {
       "path": "docs/OBSERVATION_ACCESS.md",
-      "sha256": "d91f7e5acd943be9e3bd1fb44aa35e362e91ad8825fee0df3ad0e5ff1a59ec4e"
+      "sha256": "13bd1fb18e476b0f6456fa9040ac5d14cd2a8219de1f9dbe3bd0efd66bba8a07"
     },
     {
       "path": "docs/SKILLS.md",
-      "sha256": "0cc9e71ab2d5f3ea668a88e5efcd8fb19bc18d88bdac056774af55563f0ca567"
+      "sha256": "8622c65d01e2afe77b76f49cfbfa41e7c29bb9f7d6bf92d49df53b2989bfdeca"
     },
     {
       "path": "licenses/policy-agent-MIT.txt",
@@ -102,7 +102,7 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "f79bfe8439c9943a254f13a500e990b694bf9ecb3e0aa1dde6f91bb77677b832"
+      "sha256": "73f6b4a58dcd16e3933ad6ad38bc8a91b0d5d5f8d012cc4b24c1f7fb7ef02ab3"
     },
     {
       "path": "skills/hybrid-policy/SKILL.md",

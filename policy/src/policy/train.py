@@ -1,4 +1,4 @@
-"""Train the policy on prepared, task-independent tensor samples."""
+"""Train the video and action policy on demonstration samples."""
 
 import argparse
 from pathlib import Path

@@ -1,34 +1,36 @@
 # Model configuration
 
-Set the policy and monitor paths in the provider configuration.
+The [provider configuration](../config/providers.example.json) binds the [policy](../../policy/src/policy/provider.py) and [monitor](../../monitor/src/monitor/client.py) to separate CUDA devices.
 
 ## Policy
 
-`system0.options.run_dir` contains:
+| Field | Role |
+| --- | --- |
+| `system0.options.run_dir` | `config.yaml` specifies the architecture and processor. `dataset_stats.json` supplies normalization statistics. |
+| `system0.options.checkpoint_path` | Policy parameters and training step. The loader checks the recorded step against filenames of the form `step_N.pt`. |
+| `model.action_dit_pretrained_path` | Action expert initialization during training. |
+| `POLICY_MODEL_ROOT` or `system0.asset_root` | Root directory for the Wan backbone, VAE, T5 encoder, and tokenizer. |
 
-- `config.yaml`: an edited copy of `policy/configs/train.yaml` with the same architecture and processor settings used during training.
-- `dataset_stats.json`: the training normalization statistics, in the schema accepted by `policy.datasets.lerobot.utils.normalizer.load_dataset_stats_from_json`.
-
-`system0.options.checkpoint_path` points to a tensor checkpoint containing `mot`, `proprio_encoder`, `step` and `torch_dtype`. The loader validates the tensors and expects bfloat16 parameters. For files named `step_N.pt`, it also checks that `N` matches the stored step.
-
-Set `POLICY_MODEL_ROOT` or `system0.asset_root` to the foundation asset root. With the supplied configuration, local assets are resolved beneath that root:
+The [loader](../../policy/src/policy/models/wan22/helpers/loader.py) resolves paths relative to the model root.
 
 ```text
 DiffSynth-Studio/Wan-Series-Converted-Safetensors/
   models_t5_umt5-xxl-enc-bf16.safetensors
   Wan2.2_VAE.safetensors
 Wan-AI/Wan2.1-T2V-1.3B/
-  google/umt5-xxl/                 # tokenizer files
+  google/umt5-xxl/
 Wan-AI/Wan2.2-TI2V-5B/
-  diffusion_pytorch_model*.safetensors  # needed for training initialization
+  diffusion_pytorch_model*.safetensors
 ```
 
-Setting `redirect_common_files: false` resolves the VAE and text encoder under `model_id` instead. For training, set `model.action_dit_pretrained_path` to the action expert initialization checkpoint. Inference loads the trained action expert from the policy checkpoint.
-
-The provider encodes the monitor's current subtask on demand with the T5 encoder.
+With `redirect_common_files: false`, the VAE and text encoder resolve under `model_id`. T5 encodes the current subtask when the instruction changes.
 
 ## Monitor
 
-`system0.options.monitor_checkpoint` points to a local checkpoint directory containing the safetensors shards, model configuration and processor/tokenizer files. `system0.options.progress_run_config` points to an edited `monitor/configs/train.yaml` or the `monitor.yaml` emitted by training. The monitor uses ten C51 progress bins and a tied binary event readout.
+| Field | Role |
+| --- | --- |
+| `system0.options.monitor_checkpoint` | Model parameters, configuration, processor, and tokenizer. |
+| `system0.options.progress_run_config` | Training configuration from `monitor.yaml` or [`train.yaml`](../../monitor/configs/train.yaml). |
+| `MONITOR_PYTHON` | Python interpreter for the monitor worker. |
 
-The policy and monitor subprocess use separate CUDA devices in the included provider. Override `MONITOR_PYTHON` with an absolute executable path to isolate their environments. The selected worker requires FlashAttention 2. Direct Python monitor construction can use SDPA for offline inspection and component tests.
+The worker uses FlashAttention 2. In-process inference defaults to SDPA.

@@ -1,84 +1,21 @@
-# Policy
+# Video and Action Policy
 
-## Environment
+## Demonstration sampling
 
-The reference environment uses Python 3.10 or later, PyTorch 2.8, torchvision 0.23, and Transformers 4.57.6. Install from the repository root.
+[`PreparedDataset`](src/policy/data.py) resolves demonstration samples from the `roc.policy.samples.v1` manifest in `data.train.manifest`. A training window pairs 32 actions with observations sampled every four steps from the current frame through step 32. Each sample combines three camera views with joint states and actions normalized using training-set statistics.
 
-```bash
-python -m pip install './policy[test]' ./monitor
-```
+## Visual memory
 
-Training requires the local Wan backbone, VAE and tokenizer assets, an action-expert initialization checkpoint, and prepared training samples. Asset names and directory structure are specified in [Model configuration](../event_trigger/docs/ASSETS.md).
+The VAE encodes the episode’s initial frame and a recent frame independently. At step `t`, [`memory_indices`](src/policy/data.py) selects `t - 8` when it falls within the active subtask. A subtask transition masks the recent frame until the new subtask spans that interval.
 
-## Training Procedure
+## Joint training
 
-### Data Preparation
+The [video and action experts](src/policy/models/wan22/policy.py) share attention and positional coordinates. T5 encodes the annotated subtask. The objective is a weighted sum of the video and action prediction losses.
 
-The dataset is specified by a JSON manifest listing tensor files relative to the manifest location:
+[`policy-train`](src/policy/train.py) passes the [configuration](configs/train.yaml) to [`run_training`](src/policy/runtime.py). `POLICY_MODEL_ROOT` locates the Wan backbone, VAE, and T5 assets. `model.action_dit_pretrained_path` initializes the action expert. Training uses a batch size of 8 and a learning rate of `1e-5`.
 
-```json
-{"format": "roc.policy.samples.v1", "samples": ["sample_000001.pt"]}
-```
+The [trainer](src/policy/trainer.py) saves `config.yaml` and checkpoints under `output_dir` by default. A directory in `resume` restores the optimizer and training step. A checkpoint file initializes the model parameters.
 
-Each file contains an unbatched tensor dictionary and is loaded with `weights_only=True`. A sample spans 33 source observations and 32 actions. Nine video frames are selected at source offsets 0, 4, ..., 32.
+## Inference
 
-| Field | Shape and definition |
-| --- | --- |
-| `video` | `[3, 9, H, W]`; normalized RGB camera mosaic, with H and W divisible by 16 |
-| `action` | `[32, 14]`; normalized absolute joint targets |
-| `proprio` | `[T, 14]`; normalized joint state |
-| `context`, `context_mask` | `[L, 4096]` T5 embeddings and an `[L]` boolean mask |
-| `frame_index`, `memory_subtask_start` | Integer scalar tensors specifying the source step and active-subtask boundary |
-| `event_anchor_latents` | `[C, 2, h, w]`; independently encoded episode-initial and recent frames |
-| `event_anchor_frame_indices` | `[2]`; `[0, t-8]`, or `[0, -1]` when the recent frame is unavailable |
-| `event_anchor_valid_mask` | `[2]` booleans indicating valid memory frames |
-| `event_anchor_group_id` | Integer scalar identifying samples with the same episode and subtask context |
-| `action_is_pad`, `image_is_pad` | Optional boolean padding masks of length 32 and 9 |
-
-Images are arranged using the camera mosaic and processor specified in the training configuration. Joint states and actions are normalized using training-set statistics. The episode-initial and recent images are encoded independently by the external VAE, and the annotated subtask is encoded by the external T5 encoder.
-
-For a source step `t`, the recent frame is taken from `t-8` only when it belongs to the active subtask. Otherwise, its index is set to -1 and its validity mask is false. `policy.data.memory_indices` computes these indices. Memory group identifiers must remain consistent with the episode and annotated subtask boundaries.
-
-### Model and Optimization Configuration
-
-Copy `configs/train.yaml` to the experiment directory. Set `data.train.manifest` to the sample manifest, `model.action_dit_pretrained_path` to the action-expert initialization checkpoint, and `output_dir` to the training output directory. Set `POLICY_MODEL_ROOT` to the local foundation-model asset root.
-
-The default configuration combines the video and action losses. It uses three RGB cameras and predicts 32 steps of 14-dimensional joint targets. Media evaluation is disabled for prepared samples.
-
-### Training Invocation
-
-```bash
-export POLICY_MODEL_ROOT=/external/models
-policy-train --config /external/policy/train.yaml
-```
-
-For two GPUs, launch the same configuration with Accelerate.
-
-```bash
-accelerate launch --multi_gpu --num_processes 2 -m policy.train \
-  --config /external/policy/train.yaml
-```
-
-DeepSpeed configurations additionally require `python -m pip install './policy[train-distributed]'` and the corresponding Accelerate configuration.
-
-### Checkpoints and Resumption
-
-The trainer records the resolved configuration as `config.yaml` in the output directory. Checkpoint frequency and retention are controlled by `save_every`, `save_at_steps`, and `max_checkpoints_to_keep`.
-
-Set `resume` to a training-state directory to restore the optimizer and training step, or to a model checkpoint to initialize parameters with a fresh optimizer. Run `policy-train` with the updated configuration. For deployment, place `dataset_stats.json` alongside `config.yaml`.
-
-## Deployment Procedure
-
-`policy.provider.create_system0(arguments)` loads the policy checkpoint and creates the monitor client. The Event Trigger configuration supplies the policy checkpoint, model asset root, monitor checkpoint, monitor configuration, and environment factory. See [Model configuration](../event_trigger/docs/ASSETS.md) for the required files.
-
-The included online provider assigns the policy and monitor to separate CUDA devices. `MONITOR_PYTHON` selects the monitor worker interpreter when a separate environment is used. The environment adapter supplies the camera observations and joint-action interface expected by the trained policy.
-
-## Tests
-
-```bash
-python -m pytest policy/tests -q
-```
-
-The tests cover memory indexing, gradient propagation, attention masks, and agreement between training and cached inference.
-
-See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) for attribution.
+The policy conditions each action sequence on the accepted subtask. [Visual memory](src/policy/models/wan22/init_recent_kv.py) reuses cached keys and values. The [provider](src/policy/provider.py) loads `dataset_stats.json` for action and state normalization.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "event-trigger"
 version = "1.4.115"
-description = "Event-driven robot control, review and subtask transactions with external providers"
+description = "Event-driven review and robot control for RoC"
 requires-python = ">=3.10"
 dependencies = ["numpy", "scipy", "Pillow", "imageio", "imageio-ffmpeg", "PyYAML", "opencv-python-headless"]
 

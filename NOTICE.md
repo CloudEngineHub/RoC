@@ -1,18 +1,16 @@
 # Source attribution and license scope
 
-RoC integration code and controller packaging are provided under the root MIT license. Existing copyright headers and third-party licenses retain their scope.
+The [MIT License](LICENSE) covers the RoC integration code and controller.
 
-| Component | Source | Terms / status |
+| Component | Source | License |
 | --- | --- | --- |
-| Event Trigger control and actor transport | GPT-as-Policy / Robodojo-derived implementation | MIT; preserved in `event_trigger/licenses/policy-agent-MIT.txt` |
-| Video/action policy | FastWAM source implementation | MIT; original notice retained in `policy/LICENSE` |
-| Visual backbone, VAE and text-encoder utilities | Wan / DiffSynth-derived code | Apache-2.0; see `policy/licenses/Apache-2.0.txt` |
-| Rotation conversion utilities | PyTorch3D | BSD-3-Clause; see `policy/licenses/PyTorch3D-BSD.txt` |
-| Training utilities bearing NVIDIA headers | NVIDIA | Apache-2.0; original file headers retained |
-| Monitor backbone wrappers, collator and progress utilities | [Robometer](https://github.com/robometer/robometer) | See the upstream license note below |
-
-The Robometer README identifies the license as MIT. The linked license file was unavailable in the upstream source snapshot.
+| Event Trigger control and actor transport | GPT-as-Policy / Robodojo-derived implementation | [MIT](event_trigger/licenses/policy-agent-MIT.txt) |
+| Video/action policy | FastWAM source implementation | [MIT](policy/LICENSE) |
+| Visual backbone, VAE and text-encoder utilities | Wan / DiffSynth-derived code | [Apache-2.0](policy/licenses/Apache-2.0.txt) |
+| Rotation conversion utilities | PyTorch3D | [BSD-3-Clause](policy/licenses/PyTorch3D-BSD.txt) |
+| Training utilities bearing NVIDIA headers | NVIDIA | [Apache-2.0](policy/licenses/Apache-2.0.txt) |
+| Monitor backbone wrappers, collator and progress utilities | [Robometer](https://github.com/robometer/robometer) | [MIT per upstream README](monitor/NOTICE.md) |
 
 The gripper geometry in `event_trigger/skills/hybrid-policy/robot_tool_anatomy.json` is derived from the ALOHA AgileX robot description in [RMBench](https://github.com/RoboTwin-Platform/RMBench).
 
-Website media retain their existing terms and are excluded from code-only distributions.
+The control-loop figure is adapted from Figure 2 of the [RoC paper](https://arxiv.org/abs/2611.26341) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The videos show RoC experiments and RMBench trajectories.

@@ -1,4 +1,4 @@
-"""Portable JSONL supervision with caller-provided RGB paths and labels."""
+"""JSONL trajectories and progress targets for monitor training."""
 
 import json
 from pathlib import Path
@@ -32,7 +32,7 @@ def c51_targets(values, bins=10):
 
 
 class ProgressDataset(Dataset):
-    """Read prepared temporal samples; labels and boundaries remain caller-owned."""
+    """Load RGB sequences, subtask boundaries, and progress targets."""
 
     def __init__(self, manifest, bins=10):
         self.manifest = Path(manifest).expanduser().resolve()

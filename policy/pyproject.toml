@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "roc-policy"
 version = "1.0.0"
 requires-python = ">=3.10"
-description = "RoC policy model and explicit external checkpoint interface"
+description = "Video and action prediction for RoC"
 readme = "README.md"
 dependencies = ["numpy", "Pillow", "PyYAML", "torch>=2.8,<2.9", "torchvision>=0.23,<0.24", "transformers>=4.51,<5", "accelerate>=1.0", "safetensors", "hydra-core>=1.3", "einops", "opencv-python-headless", "scipy", "imageio", "imageio-ffmpeg", "tqdm", "ftfy", "rich", "gitpython", "av", "matplotlib"]
 
