@@ -8,7 +8,7 @@ The monitor is implemented in Python 3.10 or later. The reference software versi
 python -m pip install './monitor[test]'
 ```
 
-Training requires a local Qwen3-VL base model, its processor and tokenizer, and a prepared JSONL dataset. Model parameters and training data are supplied separately.
+Training requires a local Qwen3-VL base model, its processor and tokenizer, and a prepared JSONL dataset.
 
 ## Training Procedure
 
@@ -78,4 +78,4 @@ The subprocess interface is provided by `monitor.client`. Its worker requires th
 python -m pytest monitor/tests -q
 ```
 
-These tests use synthetic samples and small randomly initialized models. Full training requires the external model assets and annotated dataset described above. Source attribution and the upstream license-file status are recorded in [NOTICE.md](NOTICE.md).
+These tests use synthetic samples and small randomly initialized models. See [NOTICE.md](NOTICE.md) for source attribution and licensing.

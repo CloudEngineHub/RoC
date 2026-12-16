@@ -1,4 +1,4 @@
-"""External model and decision transport ports; no weights or credentials bundled."""
+"""Model and decision transport interfaces."""
 
 from event_trigger.interfaces import Environment, System0, System05
 

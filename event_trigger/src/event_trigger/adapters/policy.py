@@ -1,4 +1,4 @@
-"""Current InitRecentKV Policy provider port; model code and weights are external."""
+"""Policy provider for InitRecentKV inference."""
 
 import json
 import os

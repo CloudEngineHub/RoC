@@ -15,7 +15,7 @@ This repository contains the event-driven controller, visual progress monitor, a
 | `tools/` | Source auditing, verification, and archive construction | `python tools/verify.py` |
 | `assets/` | Paper, figures, and demonstration media for the project website | — |
 
-The three components are installed as separate Python packages. Model checkpoints, tokenizer assets, normalization statistics, prepared datasets, and robot or simulator adapters are supplied externally.
+The three components are installed as separate Python packages.
 
 ## Software Environment
 
@@ -37,6 +37,8 @@ python -m pip install './monitor[flash]'
 If the monitor worker uses a separate Python environment, install the monitor package there and set `MONITOR_PYTHON` to that environment's Python executable. Direct monitor construction uses SDPA by default.
 
 ## Training Procedure
+
+The monitor and policy are trained on demonstrations from [RMBench](https://huggingface.co/datasets/TianxingChen/RMBench).
 
 ### Monitor
 
@@ -64,4 +66,4 @@ The trainer writes `config.yaml` and checkpoints to the configured output locati
 
 ## License
 
-Original integration code is distributed under the [MIT License](LICENSE). Third-party attribution, applicable license terms, and the pending upstream Monitor license-file confirmation are recorded in [NOTICE.md](NOTICE.md).
+Original integration code is distributed under the [MIT License](LICENSE). See [NOTICE.md](NOTICE.md) for third-party sources and license terms.

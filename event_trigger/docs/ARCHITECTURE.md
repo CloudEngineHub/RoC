@@ -49,8 +49,8 @@ Admission rejects stale requests, changed physical steps and mismatched candidat
 
 ## Isolation and reproducibility
 
-The launcher freezes controller source, prompts and configuration outside the repository before execution. Website media and model weights are excluded from that snapshot. The frozen manifest records file hashes. Model receipts identify external checkpoint paths and runtime settings without copying model parameters.
+The launcher freezes controller source, prompts and configuration outside the repository before execution. The frozen manifest records file hashes. Model receipts record checkpoint paths and runtime settings.
 
-The environment is an explicit dependency. No environment implementation, task registry, reward oracle, dataset selection table or trained checkpoint is bundled. The actor receives current-episode public evidence through scoped tools. Model assets, credentials and runtime journals remain outside the source tree.
+The environment is configured through the provider factory. The actor receives current-episode public evidence through scoped tools. Credentials and runtime journals remain outside the source tree.
 
 Offline validation checks source integrity, synthetic execution contracts, causal memory, monitor transitions and model components. These checks do not measure physical success or full-model performance. The exact interfaces, coordinate assumptions and supported control limits are documented in [INTERFACES.md](INTERFACES.md).

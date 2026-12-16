@@ -8,7 +8,7 @@ The policy is implemented in Python 3.10 or later. The reference software versio
 python -m pip install './policy[test]' ./monitor
 ```
 
-Training requires the local Wan backbone, VAE and tokenizer assets, an action-expert initialization checkpoint, and prepared training samples. Asset names and directory structure are specified in [External Assets](../event_trigger/docs/ASSETS.md).
+Training requires the local Wan backbone, VAE and tokenizer assets, an action-expert initialization checkpoint, and prepared training samples. Asset names and directory structure are specified in [Model configuration](../event_trigger/docs/ASSETS.md).
 
 ## Training Procedure
 
@@ -69,7 +69,7 @@ To resume training, set `resume` in the YAML configuration and invoke the traini
 
 ## Deployment Procedure
 
-`policy.provider.create_system0(arguments)` loads the policy checkpoint and creates the monitor client. The Event Trigger configuration supplies the policy checkpoint, model asset root, monitor checkpoint, monitor configuration, and environment factory. See [External Assets](../event_trigger/docs/ASSETS.md) for the required files.
+`policy.provider.create_system0(arguments)` loads the policy checkpoint and creates the monitor client. The Event Trigger configuration supplies the policy checkpoint, model asset root, monitor checkpoint, monitor configuration, and environment factory. See [Model configuration](../event_trigger/docs/ASSETS.md) for the required files.
 
 The included online provider assigns the policy and monitor to separate CUDA devices. `MONITOR_PYTHON` selects the monitor worker interpreter when a separate environment is used. The environment adapter supplies the camera observations and joint-action interface expected by the trained policy.
 

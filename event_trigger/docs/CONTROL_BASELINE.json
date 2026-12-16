@@ -1,6 +1,6 @@
 {
   "baseline": "event_trigger-1.4.115",
-  "baseline_snapshot_sha256": "15c8a5ba1091af663e0c87d305ef5f7c56a7dacdf6e9b7046b78a9e4b2097539",
+  "baseline_snapshot_sha256": "ff966963c9572648f25daba5b0a088156c0ae9d41c4fba57f04ab5bcb6fc73fe",
   "files": [
     {
       "path": "src/event_trigger/__init__.py",
@@ -12,7 +12,7 @@
     },
     {
       "path": "src/event_trigger/adapters/__init__.py",
-      "sha256": "01e72d1aa08ddeeba31036a2b42773149ca1fc4be821b9639bd744022c1864d2"
+      "sha256": "90996fd345af09e1bd8df9df066ad7cd816139790e379e932d61d107522ced8e"
     },
     {
       "path": "src/event_trigger/adapters/codex.py",
@@ -20,7 +20,7 @@
     },
     {
       "path": "src/event_trigger/adapters/policy.py",
-      "sha256": "9a90820864981a97b98fb0b715541a7babd1de7a7443983aad13744e4392aaf3"
+      "sha256": "9427e4e59d85a0f987ca439bdf27bb632fa2dab707cda32f03e206fb36dcf645"
     },
     {
       "path": "src/event_trigger/api.py",
@@ -808,7 +808,6 @@
     }
   ],
   "packaging_changes": [
-    "Public module names and external environment factory",
-    "No benchmark adapters or bundled model weights"
+    "Public module names and external environment factory"
   ]
 }

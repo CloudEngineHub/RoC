@@ -16,7 +16,7 @@ The Python namespace is `event_trigger`, the distribution and console command ar
 
 ## Configure and run
 
-Copy `config/providers.example.json` outside the source tree and supply local paths for policy assets, monitor assets and an environment factory. `config/providers.generic.example.json` documents the interface for custom providers. No model weights or environment adapters are bundled.
+Copy `config/providers.example.json` outside the source tree and supply local paths for policy assets, monitor assets and an environment factory. `config/providers.generic.example.json` documents the interface for custom providers.
 
 ```bash
 export EVENT_TRIGGER_CONFIG=/external/deployment/providers.json
@@ -33,7 +33,7 @@ The controller preserves ownership of provider state and action queues. Reviews 
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Component interfaces](docs/INTERFACES.md)
-- [External assets](docs/ASSETS.md)
+- [Model configuration](docs/ASSETS.md)
 - [Actor transport](docs/CODEX_INTERFACE.md)
 - [Runtime review instructions](docs/SKILLS.md)
 
@@ -41,6 +41,6 @@ Offline tests cover execution admission, stale decisions, queue ownership, seman
 
 ## Development and packaging
 
-After changing source or runtime resources, run `python tools/seal_package.py` to regenerate the integrity manifests, then run the tests. `python tools/check_independence.py` verifies the sealed package and checks for private paths, external source-tree imports and bundled weights. Build an independent wheel with `python -m build` after installing the `build` package.
+After changing source or runtime resources, run `python tools/seal_package.py` to regenerate the integrity manifests, then run the tests. `python tools/check_independence.py` verifies the sealed package and checks the source paths, imports and package contents. Build an independent wheel with `python -m build` after installing the `build` package.
 
-See [NOTICE.md](NOTICE.md) for attribution. Event Trigger does not redistribute external model parameters or grant rights to those assets.
+See [NOTICE.md](NOTICE.md) for attribution.

@@ -60,7 +60,6 @@ def main():
             files=records,
             packaging_changes=[
                 "Public module names and external environment factory",
-                "No benchmark adapters or bundled model weights",
             ],
         ),
     )
