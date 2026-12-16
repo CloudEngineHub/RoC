@@ -53,7 +53,7 @@ def environment_factory(
     root, output, seed, task_name,
     controller_mode="guarded", record_physics_video=False,
 ):
-    """Return a Environment protocol object, before setup()."""
+    """Return an Environment instance before calling setup()."""
 ```
 
 `system0` in `system05_factory` is the raw model returned by `system0_factory`, not a framework proxy. A provider whose model already owns a compatible conditioner may return that same `system0.conditioner`. The model's progress updates and the framework's semantic transactions must reach the same raw conditioner and planner memory. Do not construct a second independent planner, reset an already initialized conditioner, or introduce an extra inference call during attachment. `options` is the configured conditioner-options dictionary; it is not a replacement for the model's progress configuration.
@@ -487,7 +487,7 @@ travel or proof of actuation. Default image delivery selects fixed-camera
 before/low/after landmarks and one wrist low point, omitting representations
 already delivered. Complete ACK ranges, cameras and crops remain selectable on
 demand without a frame-count quota; the explicit output pixel-capacity bound
-still applies. This default selection adds no model call.
+still applies.
 RGB edge significance is not an actuation discriminator: shallow deflection can
 be significant and a real stroke can have weak/occluded pixels. Legacy optional
 probes remain in complete source records, without actor-facing verdicts or
@@ -497,7 +497,7 @@ judged together. Before unloading, evidenced insufficient travel may be correcte
 within the same contact. Abandoning an unmet loading prerequisite is a misaligned
 next intent even if the prior outcome remains uncertain. Off-edge approach needs
 alignment; centered contact needs loading; occlusion needs an informative view.
-No extra inference or timer implements these judgments. After unloading, unresolved effect never authorizes an
+After unloading, unresolved effect never authorizes an
 automatic repeat; mechanical ACK/retreat prerequisites still apply independently.
 After a corrective load tracks its target, a still-loaded ambiguous effect may
 call for a short revealing unload unless a remaining gap or insufficient stroke
@@ -548,7 +548,7 @@ Evidence requires a nonempty reason, inclusion of the latest actual observation 
 
 Recognized argument/validation failures become recoverable `InputError` only before physical execution and before the request is resolved. Canonical EEF boolean validation also occurs before contact execution dispatch. Once an action or decision has been consumed, do not replay it as a validation retry. Physics and uncertain execution failures end the attempt; factories do not automatically reset or replay actions. Model-transport timeouts, transient rate limits and overloads instead retain the scene and same conversation for recovery. An explicit provider content/safety refusal records `private/codex/provider_blocked.json` and holds the exact request without automatic model retries, motion or a task outcome. This hold remains separate from agent completion and native scoring.
 Missing host-mapped assessment is a `ControllerContractError`, recorded as
-`host_contract_error` with no actor retry. It is not an agent input mistake.
+`host_contract_error` with no actor retry.
 
 The provider hold is outside the actor workspace. After the provider confirms a
 block is cleared, the operator may record `provider_resolution.json` beside
@@ -559,15 +559,7 @@ hold for the same unexecuted request. Stale acknowledgements cannot release a
 later block. The framework never rewrites the blocked prompt or clears its
 history to seek acceptance.
 
-This release requirement is a local framework recovery policy, not evidence
-that the provider permanently blocked an account or conversation. Hold records
-include host-only `diagnosis` and `resolution_requirement_source`. A generic
-gateway `invalid_prompt` with a flagged-prompt message remains a reported content
-rejection; it does not establish the OpenAI `misalignment_policy_violation`
-stop code or identify the triggering input. `tools/diagnose_provider_block.py`
-exports existing request IDs, statuses, request hashes and selection counts for
-provider investigation without sending a model request or publishing reasoning,
-credentials or raw image payloads. Its output stays outside the package tree.
+The host records `diagnosis` and `resolution_requirement_source`. A gateway response of `invalid_prompt` alone does not identify the provider stop code or the triggering input. For diagnostics, `tools/diagnose_provider_block.py` exports request IDs, statuses, hashes, and selection counts from the existing records.
 
 ## Delivered observations and records
 
@@ -609,7 +601,7 @@ Terminal completion without a next System0 action candidate retains full prior-o
 
 Occurrence boundaries: a repeated successor label is a new committed instance. Release the old subtask worker immediately after its old-outcome/successor transaction, then use a new worker for the next independently executed occurrence. Preserve ordered repeated receipts. Do not aggregate a valid local one-occurrence goal merely because the full instruction requires repetitions; those are future occurrences, not missing clauses of the current subtask.
 
-English fixed protocols: worker startup, public fixed input rules, event callbacks, context/evidence recovery, replay validation and presentation labels are English. Public reasons, assessments and notes use English; exact provider labels, schema identifiers and committed conditioning text are preserved.
+Worker instructions, event callbacks, recovery messages, replay checks, assessments, and notes use English. Provider labels, schema identifiers, and committed subtask text retain their original values.
 
 Recovery-evidence lifetime: a reviewed System0 prefix may reveal a previous correction outcome. Preserve the same unresolved occurrence's actual correction prerequisites across it; do not count policy motion as a correction or infer recovery from an ACK. Verified interaction handback and semantic boundaries clear the proof. Direct selection still requires the original current failed-outcome/misaligned-intent assessment and whole-stage handoff; there is no automatic escalation or new stop.
 
@@ -623,13 +615,9 @@ alongside indexed errors, so a failed selection need not repeat successful reads
 ACK/detail comparison representatives are keyed by ACK; capture ticks remain
 provenance. Only substep selection uses (ACK, physics tick) as image identity.
 
-The observation interface provides recorded detail RGB, aggregate evidence requests, compact RGB measurements and a shared post-provider-commit stage journal. See [the interface and cost contract](OBSERVATION_ACCESS.md). These capabilities add no periodic model review or task-success classifier.
+The [observation interface](OBSERVATION_ACCESS.md) supports detail images, batch requests, RGB measurements, and a shared journal updated after each stage commit.
 
-The standard campaign init accepts explicit --decision-mode single|delegated_v2.
-The selected value is pinned in campaign.json, the release deployment, every
-subsequent launch argument and source revisions. The default remains single;
-old deployment metadata alone does not silently select another topology.
-
+Campaigns default to `--decision-mode single`. Set `--decision-mode delegated_v2` at initialization to use delegated review. The campaign records the mode in `campaign.json` and preserves it across launches and source revisions.
 
 ## Conditional press transaction
 

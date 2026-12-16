@@ -11,7 +11,7 @@ Event Trigger separates action prediction, progress monitoring and event-driven 
 5. An approved prefix executes once. Every acknowledgement is recorded before the next proposal or semantic transaction.
 6. Completion review may commit the pending successor, request another proposal or apply an explicit semantic correction. A commit invalidates stale policy actions and starts the next subtask's memory interval.
 
-Events include initial-goal review, progress decline, semantic transitions, declared interactions and execution failures. The framework does not select review behavior from an episode identifier. Interaction guidance uses the monitor's current subtask and the actor's explicit arm declaration.
+Events include initial-goal review, progress decline, semantic transitions, declared interactions and execution failures. Interaction guidance uses the monitor's current subtask and the actor's explicit arm declaration.
 
 ## Components
 
@@ -29,23 +29,23 @@ The controller's `System0` and `System05` interfaces correspond to policy and mo
 
 The monitor uses a Qwen3-VL backbone, ten-bin C51 progress and a tied binary keep/advance readout. The temporal layout retains frame zero, up to four completed-subtask starts and recent observations of the current subtask. Invalid historical slots are masked. Completed language memory is explicit, and the numeric readout uses the causal visual prefix.
 
-Language generation returns `current_subtask` and `memory_update`. An advance must acknowledge the currently committed subtask. In transactional mode, a valid successor becomes a proposal and leaves committed memory unchanged. While a proposal is pending, later observations can update numeric evidence without creating a second semantic transition. Commit validates proposal identity, active index, memory acknowledgement and source history. It advances exactly one event instance without inventing another observation.
+Language generation returns `current_subtask` and `memory_update`. An advance must acknowledge the currently committed subtask. In transactional mode, a valid successor becomes a proposal and leaves committed memory unchanged. While a proposal is pending, later observations can update numeric evidence without creating a second semantic transition. Commit validates proposal identity, active index, memory acknowledgement and source history. Each commit advances the event index by one at the current observation.
 
-Repeated text may represent distinct events when `event_instance_memory` is explicitly enabled. That option applies uniformly to the supplied data; it is not selected by task name.
+With `event_instance_memory` enabled, repeated subtask labels can refer to distinct events.
 
 ## Policy
 
-The video and action experts share attention and positional coordinates. In addition to current visual state, the policy receives frame-zero memory and one recent frame at `t - 8`. Recent memory is valid only when that frame belongs to the committed current subtask. A new event index establishes a boundary even if its text repeats. Training computes gradients through the memory's visual projection; inference reuses eligible prefix keys and values.
+The video and action experts share attention and positional coordinates. In addition to current visual state, the policy receives frame-zero memory and one recent frame at `t - 8`. Recent memory is valid only when that frame belongs to the committed current subtask. A new event index establishes a boundary even if its text repeats. Training computes gradients through the visual projection. Inference reuses cached prefix keys and values.
 
 The supplied policy contract uses three cameras, absolute 14-dimensional joint actions and a 32-action horizon. Training video samples contain the current image and eight future images at four-step intervals. Online subtask text is encoded with an external T5 model. Numeric monitor progress controls review scheduling; the selected policy configuration does not add a numeric progress conditioning channel.
 
 ## Execution and ownership
 
-The policy normally owns action proposal generation. A review can accept a prefix of 1–32 exact commands, request a bounded correction or enter exclusive direct recovery. Mixed corrections retain the current ownership and interaction record. Exclusive direct control executes explicit EEF targets against the environment's guarded controller. Physical tracking is evidence of command execution, not proof of contact or task success.
+The policy normally owns action proposal generation. A review can accept a prefix of 1–32 exact commands, request a bounded correction or enter exclusive direct recovery. Mixed corrections retain the current ownership and interaction record. Exclusive direct control executes explicit EEF targets against the environment's guarded controller. The actor uses visual observations to assess contact and task completion.
 
-Acquisition, release and press handling are generic interaction contracts. Press-specific guidance activates from current-subtask semantics and an explicit arm declaration, never a benchmark task name. The host records actuation and retreat acknowledgements; the actor interprets visible effects. Successor approval uses factual completed memory and the current pending proposal.
+Press guidance depends on the current subtask and the declared arm. The host records actuation and retreat acknowledgements. The actor checks the visible effect. Successor approval uses factual completed memory and the current pending proposal.
 
-Admission rejects stale requests, changed physical steps and mismatched candidate identities. Ambiguous transport outcomes are resolved from existing receipts before continuation; a completed physical dispatch is never blindly repeated.
+Admission rejects stale requests, changed physical steps and mismatched candidate identities. If a response is lost, the controller checks the execution record before proceeding to avoid repeating a command.
 
 ## Isolation and reproducibility
 
@@ -53,4 +53,4 @@ The launcher freezes controller source, prompts and configuration outside the re
 
 The environment is configured through the provider factory. The actor receives current-episode public evidence through scoped tools. Credentials and runtime journals remain outside the source tree.
 
-Offline validation checks source integrity, synthetic execution contracts, causal memory, monitor transitions and model components. These checks do not measure physical success or full-model performance. The exact interfaces, coordinate assumptions and supported control limits are documented in [INTERFACES.md](INTERFACES.md).
+See [Integration interfaces](INTERFACES.md) for coordinate conventions and control limits.

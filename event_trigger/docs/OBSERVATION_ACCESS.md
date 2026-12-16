@@ -8,4 +8,4 @@ Action execution produces acknowledgements and an append-only journal. Queue cha
 
 Robot tracking evidence establishes command execution, not task completion or contact. The actor assesses visible outcomes before approving a semantic handoff. Camera interpretation and robot geometry come from the configured embodiment contract. The provided controller assumes world-frame EEF poses in meters with wxyz quaternions, six arm joints plus one gripper command per arm, and the tool reference documented in the environment interface; an environment with different semantics needs an explicit compatible adapter.
 
-The controller stores observations, receipts and diagnostics outside the source tree. Runtime authentication is never included in model inputs, public evidence or source distributions.
+The controller stores observations, receipts and diagnostics outside the source tree.

@@ -15,6 +15,4 @@ The Robometer README identifies the license as MIT. The linked license file was 
 
 The gripper geometry in `event_trigger/skills/hybrid-policy/robot_tool_anatomy.json` is derived from the ALOHA AgileX robot description in [RMBench](https://github.com/RoboTwin-Platform/RMBench).
 
-Modified source has public `event_trigger`, `monitor` and `policy` namespaces, explicit external asset loading, portable dataset interfaces and no named-task adaptations. External models and data keep their own licensing requirements.
-
 Website media retain their existing terms and are excluded from code-only distributions.

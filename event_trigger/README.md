@@ -1,18 +1,17 @@
 # Event Trigger
 
-Event Trigger 1.4.115 is RoC's event-driven control framework. It owns review scheduling, actor prompts, action admission, execution receipts and transactional subtask handoff. Policy, monitor and environment implementations connect through explicit stateful interfaces.
+Event Trigger schedules reviews, checks proposed actions, records execution, and commits subtask transitions. The policy, monitor, and environment connect through the [component interfaces](docs/INTERFACES.md).
 
 ## Install
 
-From this directory, using Python 3.10 or newer:
+Run these commands from `event_trigger/` with Python 3.10 or later.
 
 ```bash
 python -m pip install '.[test]'
 event-trigger inspect --schema
-python -m pytest tests -q
 ```
 
-The Python namespace is `event_trigger`, the distribution and console command are `event-trigger`, and the installed runtime resources are under `share/event-trigger` in the Python environment. `python -m event_trigger.launcher.cli` exposes the same command. The source entry `bin/event-trigger` also supports an explicit `EVENT_TRIGGER_PYTHON` executable.
+The package installs runtime resources under `share/event-trigger`. The command `python -m event_trigger.launcher.cli` is equivalent to `event-trigger`. Set `EVENT_TRIGGER_PYTHON` to select the interpreter for `bin/event-trigger`.
 
 ## Configure and run
 
@@ -25,9 +24,7 @@ event-trigger doctor --config "$EVENT_TRIGGER_CONFIG"
 event-trigger plan --task episode --seed 100000 --episode-index 0
 ```
 
-`doctor` and `plan` perform no model inference or robot execution. `event-trigger run` freezes the controller and starts the configured environment. The local actor transport waits for authorized decisions; the optional app-server transport needs an external executable and credentials.
-
-The controller preserves ownership of provider state and action queues. Reviews approve an exact bounded prefix, and subtask changes commit only after the current proposal is checked. Interaction handling uses current-subtask semantics and explicit operation declarations. Episode names never select control behavior.
+`doctor` validates the installation and provider configuration. `plan` prints the episode configuration. `run` freezes the controller and starts the environment. The local channel waits for actor decisions. The app-server transport requires an executable and credentials.
 
 ## Reference
 
@@ -37,10 +34,15 @@ The controller preserves ownership of provider state and action queues. Reviews 
 - [Actor transport](docs/CODEX_INTERFACE.md)
 - [Runtime review instructions](docs/SKILLS.md)
 
-Offline tests cover execution admission, stale decisions, queue ownership, semantic transactions, recording and frozen startup. They do not establish real-model performance or physical task success.
-
 ## Development and packaging
 
-After changing source or runtime resources, run `python tools/seal_package.py` to regenerate the integrity manifests, then run the tests. `python tools/check_independence.py` verifies the sealed package and checks the source paths, imports and package contents. Build an independent wheel with `python -m build` after installing the `build` package.
+Regenerate the manifests after changing source or runtime resources. Building the wheel requires the `build` package.
+
+```bash
+python tools/seal_package.py
+python tools/check_independence.py
+python -m pytest tests -q
+python -m build
+```
 
 See [NOTICE.md](NOTICE.md) for attribution.

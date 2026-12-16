@@ -2,7 +2,7 @@
 
 [Project Website](https://exploreing2333.github.io/RoC/) · [Paper and Supplement](assets/papers/roc-paper-and-supplement.pdf) · [arXiv](https://arxiv.org/abs/2611.26341)
 
-This repository contains the event-driven controller, visual progress monitor, and video/action policy for RoC. The controller schedules review, executes approved action prefixes, and commits subtask transitions. The monitor estimates progress and proposes subtask updates, while the policy produces action sequences from visual observations and subtask conditioning.
+RoC combines a visual progress monitor, a video/action policy, and an event-driven controller. The monitor estimates progress and proposes the next subtask. The policy predicts actions for the current subtask. The controller schedules reviews, executes approved action prefixes, and commits subtask transitions.
 
 ## Repository Organization
 
@@ -15,11 +15,9 @@ This repository contains the event-driven controller, visual progress monitor, a
 | `tools/` | Source auditing, verification, and archive construction | `python tools/verify.py` |
 | `assets/` | Paper, figures, and demonstration media for the project website | — |
 
-The three components are installed as separate Python packages.
-
 ## Software Environment
 
-Use Python 3.10 or later with PyTorch 2.8, torchvision 0.23, and Transformers 4.57.6. Install the PyTorch build appropriate for the training or deployment hardware, then install the repository packages:
+RoC uses Python 3.10 or later, PyTorch 2.8, torchvision 0.23, and Transformers 4.57.6.
 
 ```bash
 git clone https://github.com/exploreing2333/RoC.git
@@ -28,7 +26,7 @@ python -m pip install './event_trigger[test]' './monitor[test]' './policy[test]'
 event-trigger inspect --schema
 ```
 
-The online provider assigns the policy and monitor to separate CUDA devices. The monitor subprocess requires FlashAttention 2:
+The online provider runs the policy and monitor on separate GPUs. The monitor worker requires FlashAttention 2.
 
 ```bash
 python -m pip install './monitor[flash]'
@@ -51,7 +49,7 @@ monitor-train \
   --output /external/monitor/trained
 ```
 
-The output directory contains model parameters, processor and tokenizer files, and `monitor.yaml`. The optional `--checkpoint` argument initializes parameters from an existing monitor checkpoint. Dataset fields, optimization settings, and distributed invocation are specified in the [Monitor training procedure](monitor/README.md#training-procedure).
+The output directory contains model parameters, processor and tokenizer files, and `monitor.yaml`. The optional `--checkpoint` argument initializes parameters from an existing monitor checkpoint. See [Monitor training](monitor/README.md#training-procedure) for the dataset schema and distributed training commands.
 
 ### Policy
 
@@ -62,7 +60,7 @@ export POLICY_MODEL_ROOT=/external/models
 policy-train --config /external/policy/train.yaml
 ```
 
-The trainer writes `config.yaml` and checkpoints to the configured output locations. Retain the training normalization statistics as `dataset_stats.json` for deployment. Sample shapes, preprocessing, distributed invocation, and checkpoint resumption are specified in the [Policy training procedure](policy/README.md#training-procedure).
+The trainer writes `config.yaml` and checkpoints to the configured output locations. Retain the training normalization statistics as `dataset_stats.json` for deployment. See [Policy training](policy/README.md#training-procedure) for tensor shapes, preprocessing, distributed training, and resuming a run.
 
 ## License
 

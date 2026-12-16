@@ -18,11 +18,11 @@
     },
     {
       "path": "NOTICE.md",
-      "sha256": "caf3ceb0fa745fe2f8566755fb4ca03659ea162b401cb461da9409ecebdfd792"
+      "sha256": "0a6fd7b0beeed6dc1d50d6437e3122cfaaefafdc050983dbefa5c1e5d9df9565"
     },
     {
       "path": "README.md",
-      "sha256": "be781f1b5aaecddd7c2caf732ba763007c5a32eac9692890b5c26676598312aa"
+      "sha256": "27b5de651216690a603f360c02bf359fc504731a156bc2a01f578c25cd582a37"
     },
     {
       "path": "assets/prompt_integrity.json",
@@ -66,15 +66,15 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "sha256": "a3ae9f6d076fbbdb519a133af8b617b8ce589a628938bb0420d002247c64cfa1"
+      "sha256": "f72fbd90936c3c1ce814f39bff08b41b5f448f4a7cc7fbd6a7325f36db6d3a3e"
     },
     {
       "path": "docs/ASSETS.md",
-      "sha256": "3eb9f8a8fb575b5ea43151d25d7e7b1d705ebd6023712a2c474b694b42c8b3b4"
+      "sha256": "3e916bdeb5cb0c23d3af8eecd5b7ee04f51fdbe34321c27a58849f18522a8297"
     },
     {
       "path": "docs/CODEX_INTERFACE.md",
-      "sha256": "341ecdfc24ec15e9d85d0e9a75ccd2561d5be97767b2c4a4dadc22af399d4bcd"
+      "sha256": "bad9bdd075bbe166debc1c282659f631f63699ef714824d49b4afa95c11b4c2d"
     },
     {
       "path": "docs/CONTROL_BASELINE.json",
@@ -86,15 +86,15 @@
     },
     {
       "path": "docs/INTERFACES.md",
-      "sha256": "006ffe3c91564d9f0c4740bb61ad60bd0aa55ca935e0b2512e676c82060d6df9"
+      "sha256": "bfb9baed4db9be16813cbc4e5926834954990a5e53aa153223b23626f9fa61da"
     },
     {
       "path": "docs/OBSERVATION_ACCESS.md",
-      "sha256": "5bef2c569258d391993fa14d558ed9f76d7fe8d2455ebd70218cdbf58ff114ac"
+      "sha256": "d91f7e5acd943be9e3bd1fb44aa35e362e91ad8825fee0df3ad0e5ff1a59ec4e"
     },
     {
       "path": "docs/SKILLS.md",
-      "sha256": "af4dd847a5141650a457fdd39353425b5572d11637166df43ae4d4d42238534c"
+      "sha256": "0cc9e71ab2d5f3ea668a88e5efcd8fb19bc18d88bdac056774af55563f0ca567"
     },
     {
       "path": "licenses/policy-agent-MIT.txt",

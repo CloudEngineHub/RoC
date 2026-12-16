@@ -2,7 +2,7 @@
 
 ## Environment
 
-The monitor is implemented in Python 3.10 or later. The reference software versions are PyTorch 2.8, torchvision 0.23, and Transformers 4.57.6. After installing the appropriate PyTorch build, install the package from the repository root:
+The reference environment uses Python 3.10 or later, PyTorch 2.8, torchvision 0.23, and Transformers 4.57.6. Install from the repository root.
 
 ```bash
 python -m pip install './monitor[test]'
@@ -24,11 +24,9 @@ Temporal supervision roles are specified by `sample_role`, including `cortex_ini
 
 Copy `configs/train.yaml` to the experiment directory and set `model.base_model_id` to the local Qwen3-VL directory. The supplied configuration uses ten-bin C51 progress supervision, a binary event objective, and assistant-token supervision for subtask generation. The loss weights are defined in the `loss` section. Language supervision is applied to initialization and semantic-transition samples.
 
-The `training` section specifies batch size, gradient accumulation, learning rate, precision, checkpoint frequency, and data-loader workers. The supplied settings enable bfloat16 and gradient checkpointing; precision settings must match the training hardware. Optional group balancing uses `trajectory.metadata.cortex_task_id` and `data.num_groups` when `data.balanced_groups` is enabled.
+The `training` section specifies batch size, gradient accumulation, learning rate, precision, checkpoint frequency, and data-loader workers. The default configuration enables bfloat16 and gradient checkpointing. Optional group balancing uses `trajectory.metadata.cortex_task_id` and `data.num_groups` when `data.balanced_groups` is enabled.
 
 ### Training Invocation
-
-Run the following command from the repository root after preparing the dataset and configuration:
 
 ```bash
 monitor-train \
@@ -37,9 +35,9 @@ monitor-train \
   --output /external/monitor/trained
 ```
 
-To initialize from an existing monitor checkpoint, append `--checkpoint /external/monitor/checkpoint`. Without this argument, the progress head is initialized for training over the specified local backbone. The checkpoint argument initializes model parameters; the current CLI does not expose restoration of the optimizer and scheduler state.
+By default, training initializes a new progress head on the local backbone. Use `--checkpoint /external/monitor/checkpoint` to load model parameters with a fresh optimizer and learning rate schedule.
 
-For distributed training, use the same arguments with `torchrun`:
+For two GPUs, launch the same configuration with `torchrun`.
 
 ```bash
 torchrun --nproc_per_node=2 -m monitor.train \
@@ -50,11 +48,9 @@ torchrun --nproc_per_node=2 -m monitor.train \
 
 ### Saved Artifacts
 
-At the end of training, the output directory contains model tensors, processor and tokenizer files, and `monitor.yaml`. The latter records the model and data configuration used by the training entry point. Intermediate checkpoints are written according to the `training` settings.
+The output directory contains model tensors, the processor, the tokenizer, and `monitor.yaml` with the model and data configuration. The `training` section sets the checkpoint interval.
 
 ## Inference Procedure
-
-Construct the monitor from the saved checkpoint and its configuration:
 
 ```python
 from monitor.conditioner import FrozenMonitorConditioner
@@ -72,10 +68,10 @@ monitor.enable_monitor_transactional_mode()
 
 The subprocess interface is provided by `monitor.client`. Its worker requires the `flash` extra, installed with `python -m pip install './monitor[flash]'`. `MONITOR_PYTHON` selects a separate worker interpreter when required. Direct construction uses SDPA by default.
 
-## Component Checks
+## Tests
 
 ```bash
 python -m pytest monitor/tests -q
 ```
 
-These tests use synthetic samples and small randomly initialized models. See [NOTICE.md](NOTICE.md) for source attribution and licensing.
+See [NOTICE.md](NOTICE.md) for source attribution.

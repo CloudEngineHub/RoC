@@ -1,5 +1,5 @@
 # Project website
 
-The root `index.html`, `style.css`, `site.js`, `build_site.py` and research media under `assets/` form the existing static project website. They are independent of model training and controller execution, and are excluded from the Python wheels and code-only archive.
+Run `python3 -m http.server 8000` from the repository root to preview the site at [localhost:8000](http://localhost:8000). To export the site to `dist/`, run `python3 build_site.py`.
 
-Serve the site with `python3 -m http.server 8000`. `python3 build_site.py` prepares a static export under `dist/`. The existing paper and demonstration assets retain their original attribution and distribution terms. The control-loop figure is adapted from the project paper under CC BY-SA 4.0.
+The control-loop figure is adapted from Figure 2 of the [paper](https://arxiv.org/abs/2611.26341) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

@@ -2,7 +2,7 @@
 
 ## Environment
 
-The policy is implemented in Python 3.10 or later. The reference software versions are PyTorch 2.8, torchvision 0.23, and Transformers 4.57.6. After installing the appropriate PyTorch build, install the packages from the repository root:
+The reference environment uses Python 3.10 or later, PyTorch 2.8, torchvision 0.23, and Transformers 4.57.6. Install from the repository root.
 
 ```bash
 python -m pip install './policy[test]' ./monitor
@@ -43,7 +43,7 @@ For a source step `t`, the recent frame is taken from `t-8` only when it belongs
 
 Copy `configs/train.yaml` to the experiment directory. Set `data.train.manifest` to the sample manifest, `model.action_dit_pretrained_path` to the action-expert initialization checkpoint, and `output_dir` to the training output directory. Set `POLICY_MODEL_ROOT` to the local foundation-model asset root.
 
-The supplied configuration uses three RGB cameras, 14-dimensional joint actions, and a 32-action prediction horizon. Batch size, data-loader workers, learning rate, precision, optimization limits, and checkpoint intervals are configured in the same YAML file. The video and action objectives are combined during training. Media evaluation is disabled in the prepared-sample configuration.
+The default configuration combines the video and action losses. It uses three RGB cameras and predicts 32 steps of 14-dimensional joint targets. Media evaluation is disabled for prepared samples.
 
 ### Training Invocation
 
@@ -52,7 +52,7 @@ export POLICY_MODEL_ROOT=/external/models
 policy-train --config /external/policy/train.yaml
 ```
 
-For distributed training, launch the same entry point with Accelerate:
+For two GPUs, launch the same configuration with Accelerate.
 
 ```bash
 accelerate launch --multi_gpu --num_processes 2 -m policy.train \
@@ -65,7 +65,7 @@ DeepSpeed configurations additionally require `python -m pip install './policy[t
 
 The trainer records the resolved configuration as `config.yaml` in the output directory. Checkpoint frequency and retention are controlled by `save_every`, `save_at_steps`, and `max_checkpoints_to_keep`.
 
-To resume training, set `resume` in the YAML configuration and invoke the training command again. A full training-state directory restores the saved training state. A model checkpoint file loads model parameters without restoring the optimizer state. The normalization statistics used to prepare the samples must be retained as `dataset_stats.json` beside the deployed run's `config.yaml`.
+Set `resume` to a training-state directory to restore the optimizer and training step, or to a model checkpoint to initialize parameters with a fresh optimizer. Run `policy-train` with the updated configuration. For deployment, place `dataset_stats.json` alongside `config.yaml`.
 
 ## Deployment Procedure
 
@@ -73,10 +73,12 @@ To resume training, set `resume` in the YAML configuration and invoke the traini
 
 The included online provider assigns the policy and monitor to separate CUDA devices. `MONITOR_PYTHON` selects the monitor worker interpreter when a separate environment is used. The environment adapter supplies the camera observations and joint-action interface expected by the trained policy.
 
-## Component Checks
+## Tests
 
 ```bash
 python -m pytest policy/tests -q
 ```
 
-The component tests evaluate memory indexing, gradient propagation, attention masks, and agreement between training and cached inference using small randomly initialized models. Full training requires the external model assets and prepared dataset described above. Source attribution is provided in [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+The tests cover memory indexing, gradient propagation, attention masks, and agreement between training and cached inference.
+
+See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) for attribution.

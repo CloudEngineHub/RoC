@@ -19,11 +19,9 @@ required sites from movable counterparts and reuses existing reviews and memory.
 Press reviews use delivered stroke observations first. A missing historical view
 is useful when its outcome could change the current decision. The committed monitor current_subtask or existing declared press
 records expose a compact preference in current_review for both single and
-delegated actor_view_v2. The actor also recognizes pressing from the committed
-goal within the existing review; no separate classifier call is added. Shared
+delegated actor_view_v2. The actor identifies press actions from the committed goal. Shared
 instructions cover mixed, direct and handoff phases, reuse delivered evidence,
-and distinguish a still-loaded rebound from an already-ended effect. This is
-evidence guidance, with no new success test, review trigger or action permission.
+and distinguish a still-loaded rebound from an already-ended effect.
 
 | Phase | Authoritative resource |
 | --- | --- |
@@ -38,9 +36,7 @@ evidence guidance, with no new success test, review trigger or action permission
 Resource paths in the table are relative to the root skill unless fully prefixed.
 Initial goal-only confirmation uses the event skill's `initial-goal.md` reference;
 EEF and outcome/intent instructions are delivered when first needed for control.
-The direct entry skill and router link these resources. Read only the relevant
-same-episode records; a path is not a requirement to re-read already supplied
-text. All three current cameras remain available. Wrist views provide local
+All three current cameras remain available. Wrist views provide local
 interaction evidence; the main view establishes scene layout and transport.
 
 The host schema defines allowed decisions. It rejects stale bindings and invalid
@@ -49,8 +45,7 @@ supply hidden object state or assert success. Ordinary approvals may use the off
 combined completion use their full assessment.
 Mixed review can confirm the observed interaction and execute the exact next
 prefix/correction together. Handback requires aligned continuation; uncertainty
-stays supervised. The same review can select exclusive whole-stage recovery,
-after the independent escalation gate, using existing evidence and no extra call.
+stays supervised.
 
 For presses, judge the target response over the actual loading interval
 relative to support. Initial yielding alone can be progress on an unfinished
@@ -71,19 +66,15 @@ unverified outcome with the next real event after actual opening. A concrete
 placement/withdrawal risk can still select a short observation prefix. No separate
 confirmation is required merely because the gripper opened.
 
-Correction count alone never transfers control. The mixed skill and original
-schema retain explicit evidence-based takeover; the press-only automatic route
-and its special ownership lock are not part of this release.
+Control transfers to direct recovery when the actor requests it and the evidence meets the escalation criteria.
 
 The raw history reader and fixed evidence API impose no frame-count quota.
 Ranges retain every requested actual ACK unless the actor explicitly selects
 a stride. RGB output is bounded by physical pixel capacity, with an explicit
 error instead of automatic sampling or truncation.
 Standard current-frame reviews omit automatic historical landmarks; the optional
-delegated image path can still attach four press landmarks. This is not an
-on-demand history quota. Complete same-episode evidence remains available through
-the supplied paths and reader, without depending on context compression.
+delegated image path can still attach four press landmarks.
 
 ## Optional fixed evidence tools
 
-The observation interface provides recorded detail RGB, aggregate evidence requests, compact RGB measurements and a shared post-provider-commit stage journal. See [the interface and cost contract](OBSERVATION_ACCESS.md). These capabilities add no periodic model review or task-success classifier.
+The [observation interface](OBSERVATION_ACCESS.md) supports detail images, batch requests, RGB measurements, and a shared journal updated after each stage commit.
