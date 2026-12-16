@@ -29,11 +29,11 @@ class ActionReviewDirectSession(EventGatedContactSession):
             jaw_closing_axis_world=transform[:3, 1].tolist(),
         )
 
-    def _system0_proposal_summary(self, directory):
+    def _policy_proposal_summary(self, directory):
         self._action_review_snapshot = None
-        if self.owner != "system0" or not self.model.pending_actions:
+        if self.owner != "policy" or not self.model.pending_actions:
             return None
-        count = self._system0_prefix_max_steps(
+        count = self._policy_prefix_max_steps(
             int(self.task.step_lim - self.task.take_action_cnt)
         )
         actions = [
@@ -43,9 +43,9 @@ class ActionReviewDirectSession(EventGatedContactSession):
             (a.shape != (14,) or not np.isfinite(a).all() for a in actions)
         ):
             raise RuntimeError(
-                "A SYSTEM0 action review requires finite fourteen-component commands"
+                "A Policy action review requires finite fourteen-component commands"
             )
-        policy_state = self._system0_policy_state_summary()
+        policy_state = self._policy_state_summary()
         before_q = np.asarray(policy_state["measured_state"], dtype=float)
         measured = self._eef_summary()
         trajectory = []
@@ -73,9 +73,9 @@ class ActionReviewDirectSession(EventGatedContactSession):
             before_q = action.astype(float)
         digest = hashlib.sha256(np.stack(actions).tobytes()).hexdigest()
         goal = self._condition_summary()
-        proposal_id = f"system0-c{self._chunk_serial}-s{self.task.take_action_cnt}-v{self.semantic_version}-{digest[:16]}"
+        proposal_id = f"policy-c{self._chunk_serial}-s{self.task.take_action_cnt}-v{self.semantic_version}-{digest[:16]}"
         proposal = dict(
-            schema="system0.robot_action_review.v1",
+            schema="policy.robot_action_review.v1",
             proposal_id=proposal_id,
             source_chunk_serial=self._chunk_serial,
             source_native_step=int(self.task.take_action_cnt),
@@ -93,21 +93,21 @@ class ActionReviewDirectSession(EventGatedContactSession):
             object_ground_truth_used=False,
             future_simulation_used=False,
             action_sha256=digest,
-            proposal_path=str(directory / "system0_action_review.json"),
+            proposal_path=str(directory / "policy_action_review.json"),
         )
-        write_json(directory / "system0_action_review.json", proposal)
+        write_json(directory / "policy_action_review.json", proposal)
         self._action_review_snapshot = dict(proposal=proposal, actions=actions)
         return proposal
 
     def _validate_action_approval(self, *, request_id, steps, proposal_id, prediction):
-        if request_id != self.request_id or self.owner != "system0":
+        if request_id != self.request_id or self.owner != "policy":
             raise ValueError(
-                "Current SYSTEM0-owned request required for action approval"
+                "Current Policy-owned request required for action approval"
             )
         snapshot = self._action_review_snapshot
         if snapshot is None or proposal_id != snapshot["proposal"]["proposal_id"]:
             raise ValueError(
-                "keep_system0 requires the current robot-action proposal_id"
+                "keep_policy requires the current robot-action proposal_id"
             )
         proposal = snapshot["proposal"]
         if (
@@ -136,7 +136,7 @@ class ActionReviewDirectSession(EventGatedContactSession):
             )
         ):
             raise ValueError(
-                "Predict robot_motion, object_effect, contact_risk and goal_effect before keep_system0"
+                "Predict robot_motion, object_effect, contact_risk and goal_effect before keep_policy"
             )
         queued = list(self.model.pending_actions)
         if len(queued) < steps or any(
@@ -145,7 +145,7 @@ class ActionReviewDirectSession(EventGatedContactSession):
                 for i in range(steps)
             )
         ):
-            raise ValueError("Pending SYSTEM0 commands differ from the reviewed prefix")
+            raise ValueError("Pending Policy commands differ from the reviewed prefix")
         return dict(
             proposal_id=proposal_id,
             request_id=request_id,
@@ -161,20 +161,20 @@ class ActionReviewDirectSession(EventGatedContactSession):
 
     def _append_native_row(self, row):
         approval = self._active_action_review
-        if approval is not None and row.get("source") == "SYSTEM0_POLICY":
+        if approval is not None and row.get("source") == "POLICY_ACTION":
             index = approval["executed_steps"]
             if not np.array_equal(
                 np.asarray(row["action"]), np.asarray(approval["actions_qpos"][index])
             ):
                 raise RuntimeError(
-                    "Executed SYSTEM0 command does not match the approved action"
+                    "Executed Policy command does not match the approved action"
                 )
             approval["executed_actions_qpos"].append(np.asarray(row["action"]).tolist())
             approval["executed_steps"] += 1
             approval["end_step"] = int(self.task.take_action_cnt)
             if approval["executed_steps"] == approval["requested_steps"]:
                 self._active_action_review = None
-            write_json(self.output / "system0_action_reviews.json", self.action_reviews)
+            write_json(self.output / "policy_action_reviews.json", self.action_reviews)
         return super()._append_native_row(row)
 
     def run_until_event(
@@ -199,7 +199,7 @@ class ActionReviewDirectSession(EventGatedContactSession):
             approval["reason"] = reason
             self.action_reviews.append(approval)
             self._active_action_review = approval
-            write_json(self.output / "system0_action_reviews.json", self.action_reviews)
+            write_json(self.output / "policy_action_reviews.json", self.action_reviews)
         elif proposal_id is not None or prediction is not None:
             raise ValueError("An assessed action release requires explicit steps")
         original_take_action = self.task.take_action
@@ -228,21 +228,21 @@ class ActionReviewDirectSession(EventGatedContactSession):
 
     def publish(self, reason):
         packet = super().publish(reason)
-        packet["direct_control_contract"]["unexecuted_system0_proposal_provided"] = (
-            packet.get("system0_proposal") is not None
+        packet["direct_control_contract"]["unexecuted_policy_proposal_provided"] = (
+            packet.get("policy_proposal") is not None
         )
-        packet["system0_action_review_contract"] = dict(
-            candidate_scope="current reviewed robot commands, System0 ownership only",
-            before_explicit_keep="read current system0_proposal; assess selected prefix effects; bind proposal_id",
+        packet["policy_action_review_contract"] = dict(
+            candidate_scope="current reviewed robot commands, Policy ownership only",
+            before_explicit_keep="read current policy_proposal; assess selected prefix effects; bind proposal_id",
             required_prediction_fields=[
                 "robot_motion",
                 "object_effect",
                 "contact_risk",
                 "goal_effect",
             ],
-            omitted_non_grasp_steps="semantic approval resumes delegated ordinary System0 until a real trigger",
+            omitted_non_grasp_steps="semantic approval resumes delegated ordinary Policy until a real trigger",
             execution="exact assessed qpos prefix; discard remaining suffix; zero-action replan32",
-            direct_recovery="exclusive GPT EEF; no System0 future intent supplied",
+            direct_recovery="exclusive GPT EEF; no Policy future intent supplied",
             future_object_simulation=False,
             ground_truth_objects=False,
         )
@@ -253,8 +253,8 @@ class ActionReviewDirectSession(EventGatedContactSession):
     @staticmethod
     def _history_observation(packet):
         result = EventGatedContactSession._history_observation(packet)
-        result["system0_action_review_contract"] = packet.get(
-            "system0_action_review_contract"
+        result["policy_action_review_contract"] = packet.get(
+            "policy_action_review_contract"
         )
         return result
 
@@ -263,8 +263,8 @@ class ActionReviewDirectSession(EventGatedContactSession):
         path = self.output / "combined_manifest.json"
         manifest = json.loads(path.read_text())
         manifest.update(
-            system0_action_review=True,
-            action_review_scope="System0-only current reviewed robot intent; none during direct",
+            policy_action_review=True,
+            action_review_scope="Policy-only current reviewed robot intent; none during direct",
         )
         write_json(path, manifest)
         return packet
@@ -272,7 +272,7 @@ class ActionReviewDirectSession(EventGatedContactSession):
     def _finish(self, reason, *, early_stop=False):
         result = super()._finish(reason, early_stop=early_stop)
         result.update(
-            system0_action_review=True,
+            policy_action_review=True,
             assessed_action_prefixes=len(self.action_reviews),
         )
         write_json(self.output / "result.json", result)

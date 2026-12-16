@@ -2,10 +2,10 @@ from __future__ import annotations
 import numpy as np
 from event_trigger.history_io import append_record
 from event_trigger.engine.combined_session import write_json
-from event_trigger.engine.successor_transactions import System05SuccessorDirectSession
+from event_trigger.engine.successor_transactions import MonitorSuccessorDirectSession
 
 
-class ContactHistoryDirectSession(System05SuccessorDirectSession):
+class ContactHistoryDirectSession(MonitorSuccessorDirectSession):
     def __init__(self, *args, **kwargs):
         self._direct_steps = []
         self._direct_history_dirty = False
@@ -18,7 +18,7 @@ class ContactHistoryDirectSession(System05SuccessorDirectSession):
         return self.output / "direct_experience" / "manifest.json"
 
     def run_gpt_eef(self, response):
-        self._direct_before_snapshot = self._system0_observation_snapshot()
+        self._direct_before_snapshot = self._policy_observation_snapshot()
         try:
             return super().run_gpt_eef(response)
         finally:
@@ -29,7 +29,7 @@ class ContactHistoryDirectSession(System05SuccessorDirectSession):
         if row.get("source") != "GPT_ACTION":
             return
         before = self._direct_before_snapshot
-        after = self._system0_observation_snapshot()
+        after = self._policy_observation_snapshot()
         step = int(row["step_id"])
         if (
             before is None
@@ -158,7 +158,7 @@ class ContactHistoryDirectSession(System05SuccessorDirectSession):
 
     @staticmethod
     def _history_observation(packet):
-        result = System05SuccessorDirectSession._history_observation(packet)
+        result = MonitorSuccessorDirectSession._history_observation(packet)
         result["same_episode_direct_experience"] = packet.get(
             "same_episode_direct_experience"
         )

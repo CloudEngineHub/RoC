@@ -28,7 +28,7 @@ class VideoDecisionTimelineTests(unittest.TestCase):
                     response=dict(reason="Unexecuted intent"),
                 ),
                 dict(
-                    source="SYSTEM0_POLICY",
+                    source="POLICY_ACTION",
                     start_tick=415,
                     end_tick=420,
                     response=dict(reason="Policy transport"),
@@ -61,7 +61,7 @@ class VideoDecisionTimelineTests(unittest.TestCase):
                         {"at_step": 5, "decision": "semantic_repair_no_takeover"},
                         {
                             "at_step": 6,
-                            "decision": "reject_and_requery_system05_successor",
+                            "decision": "reject_and_requery_monitor_successor",
                         },
                     ]
                 )

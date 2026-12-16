@@ -12,7 +12,7 @@ class ApproachDirectSession(CorrectiveDirectSession):
 
     def _operation_event(self):
         event = super()._operation_event()
-        if self.owner != "system0":
+        if self.owner != "policy":
             return event
         if event and event["type"] != "PRE_GRASP_REVIEW":
             return event
@@ -67,7 +67,7 @@ class ApproachDirectSession(CorrectiveDirectSession):
                 layer="ACTION",
                 blocking=True,
                 evidence=dict(
-                    source="GPT requested actual SYSTEM0 execution feedback",
+                    source="GPT requested actual Policy execution feedback",
                     requested_observation_step=self._observation_due_step,
                 ),
             )
@@ -76,14 +76,14 @@ class ApproachDirectSession(CorrectiveDirectSession):
     def run_until_event(self, *, request_id, reason, steps=None):
         if request_id != self.request_id:
             raise ValueError("Stale GPT response request_id")
-        if self.owner != "system0":
-            raise ValueError("SYSTEM0 execution prohibited while GPT owns the subtask")
+        if self.owner != "policy":
+            raise ValueError("Policy execution prohibited while GPT owns the subtask")
         if steps is not None and (
             type(steps) is not int
             or not 1 <= steps <= int(self.packet["remaining_steps"])
         ):
             raise ValueError(
-                "Optional SYSTEM0 observation steps must be a positive integer within remaining_steps"
+                "Optional Policy observation steps must be a positive integer within remaining_steps"
             )
         self._observation_due_step = (
             None if steps is None else int(self.task.take_action_cnt) + steps
@@ -100,7 +100,7 @@ class ApproachDirectSession(CorrectiveDirectSession):
         packet["protocol"] = "event-and-model-observation/exclusive-direct.v3"
         packet["direct_control_contract"].update(
             grasp_event="grasp-bearing chunk approach, meaningful narrowing and closing crossing",
-            keep_system0_steps="optional model-selected positive length; earlier events still stop execution",
+            keep_policy_steps="optional model-selected positive length; earlier events still stop execution",
         )
         self.packet = packet
         self._rewrite_packet(packet)
@@ -112,7 +112,7 @@ class ApproachDirectSession(CorrectiveDirectSession):
         manifest = json.loads(path.read_text())
         manifest.update(
             approach_direct=True,
-            model_selected_system0_observation_steps=True,
+            model_selected_policy_observation_steps=True,
             gripper_review="early approach, narrowing/crossing and opening feedback",
         )
         write_json(path, manifest)

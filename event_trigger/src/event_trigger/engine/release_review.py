@@ -68,7 +68,7 @@ def defer_entry(session, cue):
 def execution_exception(session):
     scope = session._mixed_grasp_scope()
     if (
-        session.owner != "system0"
+        session.owner != "policy"
         or not scope
         or not scope.get("release_review_deferred")
         or not session._experience
@@ -109,7 +109,7 @@ def defer_completed_prefix(session):
     if (
         not scope
         or scope.get("release_review_deferred")
-        or session.owner != "system0"
+        or session.owner != "policy"
         or not scope.get("goals")
         or set(scope["goals"].values()) != {"release"}
         or scope.get("press_motion")
@@ -119,12 +119,12 @@ def defer_completed_prefix(session):
     response = getattr(session, "_mixed_response", None) or {}
     assessment = response.get("assessment") or {}
     if (
-        response.get("mode") not in ("approve", "keep_system0")
+        response.get("mode") not in ("approve", "keep_policy")
         or assessment.get("intent_status") != "aligned"
         or assessment.get("execution_status") not in ("progressing", "recovered")
     ):
         return False
-    prefix = getattr(session, "_pending_system0_prefix", None) or {}
+    prefix = getattr(session, "_pending_policy_prefix", None) or {}
     snapshot = getattr(session, "_action_review_snapshot", None) or {}
     count = response.get("steps")
     now = int(session.task.take_action_cnt)
@@ -150,7 +150,7 @@ def defer_completed_prefix(session):
         or rows[0]["before_step_id"] != prefix["start_step"]
         or rows[-1]["after_step_id"] != now
         or any(
-            r["source"] != "SYSTEM0_POLICY"
+            r["source"] != "POLICY_ACTION"
             or (r.get("controller_status") or {}).get("tracking_ok") is False
             or (r.get("controller_status") or {}).get("executed") is False
             for r in rows

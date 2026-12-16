@@ -1,7 +1,7 @@
 # Current evidence and execution contract
 
 Use the current snapshot: labeled high/left-wrist/right-wrist RGB, measured own
-state/EEF, last actual execution, committed System0.5 stage and exact unexecuted
+state/EEF, last actual execution, committed monitor subtask and exact unexecuted
 candidate. Image camera labels and attachment_index determine identity, not
 montage position. Historical images retain their original camera and ACK time.
 An unchanged image may reuse an earlier attachment. Missing data is unknown.

@@ -39,10 +39,10 @@ def unexecuted_window():
             )
         )
         tools._packet(reply)
-        session.owner, session.takeover = "system0", None
-        session._discard_system0_suffix()
+        session.owner, session.takeover = "policy", None
+        session._discard_policy_suffix()
         session.native.last_obs = session.native.observation()
-        session._prepare_fresh_system0_proposal()
+        session._prepare_fresh_policy_proposal()
         for action in session.model.pending_actions:
             action[13] = 1.0
         # A previous release remains a fact. The fresh candidate proposes a
@@ -94,7 +94,7 @@ class CompletionQueryBoundaryTests(unittest.TestCase):
                 packet["mixed_control"]["entry_step_id"], packet["step_id"]
             )
             self.assertIn("complete_subtask", packet["allowed_decisions"])
-            self.assertNotIn("keep_system0", packet["allowed_decisions"])
+            self.assertNotIn("keep_policy", packet["allowed_decisions"])
             ticket = DecisionTicket(
                 packet, composition().tool_specs(hybrid_direct=True)
             )
@@ -139,7 +139,7 @@ class CompletionQueryBoundaryTests(unittest.TestCase):
             self.assertEqual(session._acquired_grasp_arms, set())
             self.assertIsNone(session._mixed_grasp)
             self.assertEqual(len(session.model.pending_actions), 0)
-            self.assertIsNone(session._system0_preview_prepared_for)
+            self.assertIsNone(session._policy_preview_prepared_for)
             self.assertEqual(
                 [row["event"] for row in session.mixed_grasp_events],
                 ["enter", "cancel_unexecuted_for_completion"],

@@ -17,7 +17,7 @@ class UnifiedEpisodeTools(adapter.EpisodeTools):
 
     def act(self, observation_path, response=None, **kwargs):
         converted = (
-            response if self.session.owner == "system0" else native_response(response)
+            response if self.session.owner == "policy" else native_response(response)
         )
         return super().act(observation_path, converted, **kwargs)
 

@@ -21,7 +21,7 @@ def native_ticket():
         episode_id="synthetic",
         request_id="current",
         step_id=1,
-        owner="system0",
+        owner="policy",
         remaining_steps=20,
         allowed_decisions=["approve", "edit", "eef"],
         current_state=[0.0] * 14,
@@ -30,10 +30,10 @@ def native_ticket():
             arm: dict(position=[0.0, 0.0, 0.3], quaternion_wxyz=[1.0, 0.0, 0.0, 0.0])
             for arm in ("left", "right")
         },
-        system05=dict(
+        monitor=dict(
             instance_id="same-goal", committed_idx=0, current_subtask="Approach"
         ),
-        system0_proposal=dict(
+        policy_proposal=dict(
             execution_limit=4,
             proposal_id="exact-candidate",
             action_sha256="exact-actions",
@@ -212,8 +212,8 @@ def test_schema_forms_notes_and_unknown_keywords_are_preserved():
 @pytest.mark.parametrize(
     "allowed",
     [
-        ["keep_system0", "approve", "edit", "eef"],
-        ["approve", "keep_system0", "edit"],
+        ["keep_policy", "approve", "edit", "eef"],
+        ["approve", "keep_policy", "edit"],
         ["approve", "edit", "eef"],
     ],
 )
@@ -226,14 +226,14 @@ def test_compact_and_full_approval_modes_keep_exact_native_alternative_order(all
     assert decode_contract(contract, types) == expanded(before) == native
     assert ticket.schema == before
     # The motion verdict and all evidence-bearing alternatives round-trip.
-    for mode in set(allowed) & {"approve", "keep_system0"}:
+    for mode in set(allowed) & {"approve", "keep_policy"}:
         fields = [
             branch["properties"].get("assessment", {}).get("required", [])
             for branch in native["properties"]["decision"]["anyOf"]
             if branch["properties"]["mode"]["enum"] == [mode]
         ]
         assert {len(value) for value in fields} == {0, 4, 5, 8}
-    assert ("branch_order" in contract) == ("keep_system0" in allowed)
+    assert ("branch_order" in contract) == ("keep_policy" in allowed)
 
 
 @pytest.mark.parametrize("bad_order", [[0, 0], [99], [True], "0"])

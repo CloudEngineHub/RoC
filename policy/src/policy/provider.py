@@ -790,7 +790,7 @@ def reset_model(model: MonitoredPolicy):
     model.reset()
 
 
-def create_system0(arguments):
+def create_policy(arguments):
     required = (
         "run_dir",
         "checkpoint_path",

@@ -22,7 +22,7 @@ def opening_session(root):
     s.task.take_action_cnt = s.model.step_count = 1
     s.task.ownrobot.state[[6, 13]] = [0.08, 1.0]
     s.native.last_obs = s.native.observation()
-    s._prepare_fresh_system0_proposal()
+    s._prepare_fresh_policy_proposal()
     s._acquired_grasp_arms.add("left")
     s.task.step_lim = 150
     s._submission_event = lambda: None
@@ -80,7 +80,7 @@ def test_compact_deepen_requires_current_validated_low_and_no_completion(tmp_pat
     expanded = expand_prefix(s.packet, response)
     assert (
         expanded["assessment"]["current_subgoal"]
-        == s.packet["system05"]["current_subtask"]
+        == s.packet["monitor"]["current_subtask"]
     )
     req = dict(step_id=219, reviewed_press_loading=True)
     assert validate_assessment(expanded, req) == "reviewed_press_loading"
@@ -112,13 +112,13 @@ def test_fault_during_policy_execution_still_interrupts_independently(tmp_path):
     s = opening_session(tmp_path)
     s._experience.append(
         dict(
-            source="SYSTEM0_POLICY",
+            source="POLICY_ACTION",
             after_step_id=1,
             controller_status=dict(executed=True, tracking_ok=False),
         )
     )
     event = s._operation_event()
-    assert event["type"] == "SYSTEM0_EXECUTION_EXCEPTION"
+    assert event["type"] == "POLICY_EXECUTION_EXCEPTION"
     assert s._mixed_grasp_scope() is None
     s._experience[-1]["controller_status"]["tracking_ok"] = True
     assert s._operation_event() is None

@@ -24,7 +24,7 @@ class StageContext:
                 "The episode reference must originate at reset in this episode"
             )
         self.initial = deepcopy(source)
-        self.goal = deepcopy(packet.get("system05") or {})
+        self.goal = deepcopy(packet.get("monitor") or {})
         self.first_turn = None
         self.generation = 0
         self.pending = None
@@ -34,7 +34,7 @@ class StageContext:
             self.first_turn = turn_id
 
     def boundary(self, packet, session):
-        goal = packet.get("system05") or {}
+        goal = packet.get("monitor") or {}
         old = self.goal.get("approved_completed_subtasks", [])
         new = goal.get("approved_completed_subtasks", [])
         if goal and new == old:
@@ -91,7 +91,7 @@ class StageContext:
             reference = card["evidence_record"]
             source = json.loads(Path(reference["path"]).read_text())[reference["index"]]
             card["accepted_reason"] = (source.get("evidence") or {}).get("reason")
-        goal = packet.get("system05") or {}
+        goal = packet.get("monitor") or {}
         memory = dict(
             kind="committed_stage_working_memory",
             generation=self.generation + 1,
@@ -174,7 +174,7 @@ class StageContext:
         }
         policy._raw_usage_total = {}
         self.generation += 1
-        self.goal = deepcopy(packet["system05"])
+        self.goal = deepcopy(packet["monitor"])
         self.first_turn = None
         self.pending = memory
         write_json(

@@ -6,10 +6,10 @@ The [provider configuration](../config/providers.example.json) binds the [policy
 
 | Field | Role |
 | --- | --- |
-| `system0.options.run_dir` | `config.yaml` specifies the architecture and processor. `dataset_stats.json` supplies normalization statistics. |
-| `system0.options.checkpoint_path` | Policy parameters and training step. The loader checks the recorded step against filenames of the form `step_N.pt`. |
+| `policy.options.run_dir` | `config.yaml` specifies the architecture and processor. `dataset_stats.json` supplies normalization statistics. |
+| `policy.options.checkpoint_path` | Policy parameters and training step. The loader checks the recorded step against filenames of the form `step_N.pt`. |
 | `model.action_dit_pretrained_path` | Action expert initialization during training. |
-| `POLICY_MODEL_ROOT` or `system0.asset_root` | Root directory for the Wan backbone, VAE, T5 encoder, and tokenizer. |
+| `POLICY_MODEL_ROOT` or `policy.asset_root` | Root directory for the Wan backbone, VAE, T5 encoder, and tokenizer. |
 
 The [loader](../../policy/src/policy/models/wan22/helpers/loader.py) resolves paths relative to the model root.
 
@@ -29,8 +29,8 @@ With `redirect_common_files: false`, the VAE and text encoder resolve under `mod
 
 | Field | Role |
 | --- | --- |
-| `system0.options.monitor_checkpoint` | Model parameters, configuration, processor, and tokenizer. |
-| `system0.options.progress_run_config` | Training configuration from `monitor.yaml` or [`train.yaml`](../../monitor/configs/train.yaml). |
+| `policy.options.monitor_checkpoint` | Model parameters, configuration, processor, and tokenizer. |
+| `policy.options.progress_run_config` | Training configuration from `monitor.yaml` or [`train.yaml`](../../monitor/configs/train.yaml). |
 | `MONITOR_PYTHON` | Python interpreter for the monitor worker. |
 
 The worker uses FlashAttention 2. In-process inference defaults to SDPA.

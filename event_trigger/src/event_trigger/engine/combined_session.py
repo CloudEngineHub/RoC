@@ -2,9 +2,9 @@ from __future__ import annotations
 from pathlib import Path
 from event_trigger import bindings
 
-DEFAULT_RUN_DIR = Path("system0")
-DEFAULT_CHECKPOINT = Path("system0")
-DEFAULT_PROGRESS_CONFIG = Path("system05")
+DEFAULT_RUN_DIR = Path("policy")
+DEFAULT_CHECKPOINT = Path("policy")
+DEFAULT_PROGRESS_CONFIG = Path("monitor")
 import argparse
 import json
 import os
@@ -57,7 +57,7 @@ class CombinedSession:
         run_dir: Path,
         checkpoint: Path,
         progress_config: Path,
-        system0_review_prefix: int,
+        policy_review_prefix: int,
         task_name: str = "episode",
     ):
         self.output = output
@@ -66,7 +66,7 @@ class CombinedSession:
         self.run_dir = run_dir
         self.checkpoint = checkpoint
         self.progress_config = progress_config
-        self.system0_review_prefix = int(system0_review_prefix)
+        self.policy_review_prefix = int(policy_review_prefix)
         self.task_name = str(task_name)
         self.native = None
         self.model = None
@@ -78,7 +78,7 @@ class CombinedSession:
         self.interventions: list[dict[str, Any]] = []
         self.observation_index = 0
         self.last_committed_idx: int | None = None
-        self._system0_preview_prepared_for: tuple[int, int] | None = None
+        self._policy_preview_prepared_for: tuple[int, int] | None = None
         self._discarded_prepared_observation = False
         self.started_at = time.time()
 
@@ -129,7 +129,7 @@ class CombinedSession:
             record_physics_video=False,
         )
         self.native.setup()
-        self.model = bindings.create_system0(
+        self.model = bindings.create_policy(
             dict(
                 task_name=self.task_name,
                 run_dir=str(self.run_dir),
@@ -155,9 +155,9 @@ class CombinedSession:
                 event_memory_mask_mode="none",
             )
         )
-        bindings.reset_system0(self.model, self.episode_index)
+        bindings.reset_policy(self.model, self.episode_index)
         write_json(
-            self.output / "system05_protocol.json",
+            self.output / "monitor_protocol.json",
             getattr(self.model.conditioner, "language_generation_receipt", None),
         )
         self.native.last_obs = self.native.observation()
@@ -165,18 +165,18 @@ class CombinedSession:
         write_json(
             self.output / "combined_manifest.json",
             {
-                "schema": "system0_gpt_combined.v1",
+                "schema": "policy_gpt_combined.v1",
                 "task": self.task_name,
                 "seed": self.seed,
                 "baseline_episode_index": self.episode_index,
                 "checkpoint": str(self.checkpoint),
                 "progress_config": str(self.progress_config),
-                "system0_horizon": 32,
-                "system0_replan_steps": 32,
-                "system0_review_prefix": self.system0_review_prefix,
+                "policy_horizon": 32,
+                "policy_replan_steps": 32,
+                "policy_review_prefix": self.policy_review_prefix,
                 "gpt_recovery": "guarded bounded EEF",
                 "semantic_supervision": "canonical stage review and transactional completed memory",
-                "action_sources": ["SYSTEM0_POLICY", "GPT_ACTION"],
+                "action_sources": ["POLICY_ACTION", "GPT_ACTION"],
                 "intervention_layers": ["ACTION", "SUBTASK_REVIEW_ONLY"],
                 "native_success_only": True,
                 "no_gt_policy_input": True,
@@ -229,15 +229,15 @@ class CombinedSession:
             }
         return result
 
-    def _system0_policy_state_summary(self) -> dict[str, Any]:
-        """Expose the state System0 actually consumes without scene truth."""
+    def _policy_state_summary(self) -> dict[str, Any]:
+        """Expose the state Policy actually consumes without scene truth."""
         measured = np.asarray(self.native.last_obs["states"], dtype=np.float32)
         policy_input = np.asarray(
             self.native.last_obs["command_proprio"], dtype=np.float32
         )
         if measured.shape != (14,) or policy_input.shape != (14,):
             raise RuntimeError(
-                f"Expected measured and System0 policy-input states to be [14], got {measured.shape} and {policy_input.shape}"
+                f"Expected measured and policy input states to be [14], got {measured.shape} and {policy_input.shape}"
             )
         return {
             "policy_input_state": policy_input.tolist(),
@@ -247,8 +247,8 @@ class CombinedSession:
             "policy_input_minus_measured": (policy_input - measured).tolist(),
         }
 
-    def _system0_proposal_summary(self, directory: Path) -> dict[str, Any] | None:
-        """Persist the unexecuted System0 suffix as robot-only FK plus grippers.
+    def _policy_proposal_summary(self, directory: Path) -> dict[str, Any] | None:
+        """Persist the unexecuted Policy suffix as robot-only FK plus grippers.
 
         The agent uses this proposal for candidate-intent assessment.
         It uses only the URDF FK already validated by NativeSession; no object or
@@ -266,7 +266,7 @@ class CombinedSession:
                 for action in actions
             )
         ):
-            raise RuntimeError("System0 pending queue contains an invalid action")
+            raise RuntimeError("Policy pending queue contains an invalid action")
         from scipy.spatial.transform import Rotation
 
         def fk_pose(transform: np.ndarray) -> dict[str, Any]:
@@ -313,10 +313,10 @@ class CombinedSession:
             if action_record is not None
             else int(self.model.step_count) - len(actions)
         )
-        proposal_id = f"system0-r{generation_replan:04d}-s{generation_step:06d}-q{len(actions):02d}"
-        proposal_path = directory / "system0_proposal.json"
+        proposal_id = f"policy-r{generation_replan:04d}-s{generation_step:06d}-q{len(actions):02d}"
+        proposal_path = directory / "policy_proposal.json"
         proposal = {
-            "schema": "system0.robot_fk_proposal.v1",
+            "schema": "policy.robot_fk_proposal.v1",
             "proposal_id": proposal_id,
             "generated_at_model_step": generation_step,
             "replan_index": generation_replan,
@@ -326,7 +326,7 @@ class CombinedSession:
             "frame": "world",
             "link": "native_eef",
             "interpretation": "robot-only kinematic targets, not predicted object motion",
-            "policy_input": self._system0_policy_state_summary(),
+            "policy_input": self._policy_state_summary(),
             "injected_condition": None
             if action_record is None
             else action_record.get("condition"),
@@ -356,10 +356,10 @@ class CombinedSession:
             self._save_rgb(path, self.native.last_obs[camera])
             images.append({"camera": camera, "path": str(path)})
         condition = self._condition_summary()
-        system0_proposal = self._system0_proposal_summary(directory)
+        policy_proposal = self._policy_proposal_summary(directory)
         self.request_id = uuid.uuid4().hex
         self.packet = {
-            "schema": "system0_gpt_combined.observation.v1",
+            "schema": "policy_gpt_combined.observation.v1",
             "episode_id": f"{self.task_name}_seed{self.seed}",
             "task": self.task_name,
             "seed": self.seed,
@@ -370,15 +370,15 @@ class CombinedSession:
             "images": images,
             "current_state": self.native.last_obs["states"].tolist(),
             "current_eef": self._eef_summary(),
-            "system05": condition,
-            "system0": {
+            "monitor": condition,
+            "policy": {
                 "pending_actions": len(self.model.pending_actions),
                 "horizon": 32,
                 "replan_steps": 32,
-                "review_prefix": self.system0_review_prefix,
-                "policy_state": self._system0_policy_state_summary(),
+                "review_prefix": self.policy_review_prefix,
+                "policy_state": self._policy_state_summary(),
             },
-            "system0_proposal": system0_proposal,
+            "policy_proposal": policy_proposal,
             "last_segment": self.segments[-1] if self.segments else None,
             "native_success": bool(self.task.eval_success),
             "truncated": bool(
@@ -386,7 +386,7 @@ class CombinedSession:
                 and self.task.take_action_cnt >= self.task.step_lim
             ),
             "request_id": self.request_id,
-            "allowed_decisions": ["continue_system0", "gpt_eef", "stop_unrecoverable"],
+            "allowed_decisions": ["continue_policy", "gpt_eef", "stop_unrecoverable"],
             "subtask_intervention": "review-only; no rollback/commit authority in this prototype",
         }
         self._flush_history()
@@ -400,21 +400,21 @@ class CombinedSession:
             self.task.eval_success or self.task.take_action_cnt >= self.task.step_lim
         )
 
-    def _prepare_fresh_system0_proposal(self) -> None:
-        """Run System0 inference from the current observation without actuation.
+    def _prepare_fresh_policy_proposal(self) -> None:
+        """Run Policy inference from the current observation without actuation.
 
         The policy adapter couples proposal generation and the first
         action.  Intercept that one call, restore its model-step counter, and
         put the captured first action back on the queue.  The observation and
-        System05 update remain consumed exactly once; the next real policy ACK uses
-        ``_execute_system0_policy_step`` rather than ingesting the same frame again.
+        Monitor update remain consumed exactly once; the next real policy ACK uses
+        ``_dispatch_policy_action`` rather than ingesting the same frame again.
         """
         if self._terminal():
             return
         if self.model.pending_actions:
-            raise RuntimeError("Fresh SYSTEM0 preview requires an empty action queue")
-        if self._system0_preview_prepared_for is not None:
-            raise RuntimeError("A SYSTEM0 preview is already prepared")
+            raise RuntimeError("Fresh Policy preview requires an empty action queue")
+        if self._policy_preview_prepared_for is not None:
+            raise RuntimeError("A Policy preview is already prepared")
         before_native = int(self.task.take_action_cnt)
         before_model = int(self.model.step_count)
         captured: dict[str, Any] = {}
@@ -432,39 +432,39 @@ class CombinedSession:
             self.task.take_action = original_take_action
         if int(self.task.take_action_cnt) != before_native:
             raise RuntimeError(
-                "SYSTEM0 proposal preview unexpectedly advanced the simulator"
+                "Policy proposal preview unexpectedly advanced the simulator"
             )
         if int(self.model.step_count) != before_model + 1:
             raise RuntimeError(
-                "SYSTEM0 proposal preview did not advance one temporary model step"
+                "Policy proposal preview did not advance one temporary model step"
             )
         action = captured.get("action")
         if action is None:
             raise RuntimeError(
-                "SYSTEM0 proposal preview did not capture the first action"
+                "Policy proposal preview did not capture the first action"
             )
         self.model.step_count = before_model
         self.model.pending_actions.appendleft(action)
-        self._system0_preview_prepared_for = (before_native, before_model)
+        self._policy_preview_prepared_for = (before_native, before_model)
 
-    def _execute_system0_policy_step(self, raw_observation: dict[str, Any]) -> None:
+    def _dispatch_policy_action(self, raw_observation: dict[str, Any]) -> None:
         """Execute either a prepared preview action or a normal policy step."""
         identity = (int(self.task.take_action_cnt), int(self.model.step_count))
-        if self._system0_preview_prepared_for is None:
+        if self._policy_preview_prepared_for is None:
             self.model.step(self.task, raw_observation)
             return
-        if self._system0_preview_prepared_for != identity:
+        if self._policy_preview_prepared_for != identity:
             raise RuntimeError(
-                f"Prepared SYSTEM0 proposal is stale: prepared={self._system0_preview_prepared_for}, current={identity}"
+                f"Prepared Policy proposal is stale: prepared={self._policy_preview_prepared_for}, current={identity}"
             )
         if not self.model.pending_actions:
-            raise RuntimeError("Prepared SYSTEM0 proposal has no executable action")
+            raise RuntimeError("Prepared Policy proposal has no executable action")
         action = self.model.pending_actions.popleft()
         sim_t0 = time.perf_counter()
         self.task.take_action(action, action_type=self.model.action_control_type)
         self.model._timing["sim_s"] += time.perf_counter() - sim_t0
         self.model.step_count += 1
-        self._system0_preview_prepared_for = None
+        self._policy_preview_prepared_for = None
 
     def _append_native_row(self, row: dict[str, Any]) -> None:
         with (self.output / "combined_steps.jsonl").open(
@@ -486,7 +486,7 @@ class CombinedSession:
             self.native._close_physics_video()
         success = bool(self.task.eval_success)
         result = {
-            "schema": "system0_gpt_combined.result.v1",
+            "schema": "policy_gpt_combined.result.v1",
             "episode_id": f"{self.task_name}_seed{self.seed}",
             "task": self.task_name,
             "seed": self.seed,
@@ -512,17 +512,17 @@ class CombinedSession:
         write_json(self.output / "result.json", result)
         return result
 
-    def run_system0(self, *, steps: int, reason: str) -> dict[str, Any]:
+    def run_policy(self, *, steps: int, reason: str) -> dict[str, Any]:
         if not self.started or self.finished:
             raise RuntimeError("Episode is not active")
-        if not 1 <= steps <= self.system0_review_prefix:
+        if not 1 <= steps <= self.policy_review_prefix:
             raise ValueError(
-                f"System0 prefix must be in [1,{self.system0_review_prefix}]"
+                f"Policy prefix must be in [1,{self.policy_review_prefix}]"
             )
         start = int(self.task.take_action_cnt)
         segment = {
             "segment": len(self.segments),
-            "source": "SYSTEM0_POLICY",
+            "source": "POLICY_ACTION",
             "intervention_layer": None,
             "start_step": start,
             "requested_steps": int(steps),
@@ -549,17 +549,17 @@ class CombinedSession:
             started = time.monotonic()
             try:
                 raw_observation = self._raw_observation()
-                self._execute_system0_policy_step(raw_observation)
+                self._dispatch_policy_action(raw_observation)
             finally:
                 self.task.take_action = original_take_action
             if self.task.take_action_cnt != before_native + 1:
-                raise RuntimeError("System0 action did not produce one native ACK")
+                raise RuntimeError("Policy action did not produce one native ACK")
             self.native.last_obs = self.native.observation()
             self.native.video.append_data(self.native.mosaic(self.native.last_obs))
             new_condition = self._condition_summary()
             row = {
                 "step_id": int(self.task.take_action_cnt),
-                "source": "SYSTEM0_POLICY",
+                "source": "POLICY_ACTION",
                 "intervention_layer": None,
                 "action": captured.get("action"),
                 "action_type": captured.get("action_type"),
@@ -591,18 +591,18 @@ class CombinedSession:
         if self._terminal():
             return {"result": self._finish("native_terminal"), "packet": None}
         reason_out = (
-            "system05_transition_review" if transition else "system0_prefix_review"
+            "monitor_transition_review" if transition else "policy_prefix_review"
         )
         return {"result": None, "packet": self.publish(reason_out)}
 
-    def _discard_system0_suffix(self) -> int:
+    def _discard_policy_suffix(self) -> int:
         discarded = len(self.model.pending_actions)
         identity = (int(self.task.take_action_cnt), int(self.model.step_count))
         self._discarded_prepared_observation = (
-            self._system0_preview_prepared_for == identity
+            self._policy_preview_prepared_for == identity
         )
         self.model.pending_actions.clear()
-        self._system0_preview_prepared_for = None
+        self._policy_preview_prepared_for = None
         self.model.action_ensembler.reset()
         self.model._ensemble_committed_idx = None
         self.model._action_committed_idx = None
@@ -671,7 +671,7 @@ class CombinedSession:
         target_index = 0
         reached_targets = []
         path_stop = None
-        discarded = self._discard_system0_suffix()
+        discarded = self._discard_policy_suffix()
         start = int(self.task.take_action_cnt)
         intervention_id = len(self.interventions)
         segment = {
@@ -682,7 +682,7 @@ class CombinedSession:
             "start_step": start,
             "requested_steps": int(response["steps"]),
             "reason": str(response["reason"]),
-            "discarded_system0_suffix": discarded,
+            "discarded_policy_suffix": discarded,
             "subtask_before": self._condition_summary(),
             "steps": [],
         }
@@ -833,7 +833,7 @@ class CombinedSession:
             "source_before": self.segments[-1]["source"] if self.segments else None,
             "source_after": "GPT_ACTION",
             "reason": str(response["reason"]),
-            "discarded_system0_suffix": discarded,
+            "discarded_policy_suffix": discarded,
         }
         self.interventions.append(intervention)
         self.segments.append(segment)
@@ -841,7 +841,7 @@ class CombinedSession:
         write_json(self.output / "interventions.json", self.interventions)
         if self._terminal():
             return {"result": self._finish("native_terminal"), "packet": None}
-        self._prepare_fresh_system0_proposal()
+        self._prepare_fresh_policy_proposal()
         return {"result": None, "packet": self.publish("gpt_action_handoff_review")}
 
     def stop(self, reason: str) -> dict[str, Any]:
@@ -865,7 +865,7 @@ class CombinedSession:
                 self._flush_history()
             finally:
                 if self.model is not None:
-                    bindings.release_system0(self.model)
+                    bindings.release_policy(self.model)
         finally:
             self.model = None
             if self.native is not None:
@@ -889,8 +889,8 @@ def brief(reply: dict[str, Any]) -> dict[str, Any]:
                 "review_reason",
                 "images",
                 "current_eef",
-                "system05",
-                "system0",
+                "monitor",
+                "policy",
                 "last_segment",
                 "native_success",
                 "truncated",

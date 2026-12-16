@@ -27,7 +27,7 @@ class GraspMixTests(unittest.TestCase):
 
     def prepare(self):
         s = self.session
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         s._next_event = s._operation_event()
         p = s.publish("synthetic mixed grasp")
         p["interaction_control_mode"] = "grasp_or_reviewed_press"
@@ -44,7 +44,7 @@ class GraspMixTests(unittest.TestCase):
 
     def test_open_descent_does_not_enter_mix(self):
         s = self.session
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for action in s.model.pending_actions:
             action[[6, 13]] = 1.0
             action[[2, 9]] = -0.01
@@ -78,7 +78,7 @@ class GraspMixTests(unittest.TestCase):
         self.prepare()
         s = self.session
         s.run_approved_policy(mixed_response(s, "approve", 1))
-        response = mixed_response(s, "keep_system0")
+        response = mixed_response(s, "keep_policy")
         response["assessment"]["execution_status"] = "failed"
         response["assessment"]["execution_evidence"] = "Left retained; right hand empty"
         response["evidence"] = evidence(s)
@@ -97,7 +97,7 @@ class GraspMixTests(unittest.TestCase):
         for action in s.model.pending_actions:
             action[[6, 13]] = 0.4
         s.publish("holding continuation")
-        response = mixed_response(s, "keep_system0")
+        response = mixed_response(s, "keep_policy")
         response["assessment"]["execution_status"] = "recovered"
         response["assessment"]["execution_evidence"] = (
             "Relevant targets actually retained after motion"
@@ -113,7 +113,7 @@ class GraspMixTests(unittest.TestCase):
         self.assertIsNone(s._mixed_grasp_scope())
         self.assertEqual(s.model.inference_count, count)
         self.assertEqual(s._condition_summary(), goal)
-        self.assertEqual(s.owner, "system0")
+        self.assertEqual(s.owner, "policy")
         self.assertEqual(s.native.controller.requests, [])
         self.assertEqual(s.mixed_grasp_events[-1]["event"], "interaction_handback")
         self.assertEqual(delegate.call_args.kwargs["steps"], response["steps"])
@@ -129,9 +129,9 @@ class GraspMixTests(unittest.TestCase):
             action[[6, 13]] = 0.4
         packet = s.publish("Observed holding continuation")
         ticket = DecisionTicket(packet, composition().tool_specs("gpt_only"))
-        previous = mixed_response(s, "keep_system0")
+        previous = mixed_response(s, "keep_policy")
         decision = dict(
-            mode="keep_system0",
+            mode="keep_policy",
             steps=2,
             acquired_arms=previous["acquired_arms"],
             grasp_cue="The target is visibly retained in the closed gripper.",
@@ -169,7 +169,7 @@ class GraspMixTests(unittest.TestCase):
             for a in ("left", "right")
         }
         s.run_mixed_correction(response)
-        self.assertEqual(s.owner, "system0")
+        self.assertEqual(s.owner, "policy")
         self.assertIsNone(s.takeover)
         self.assertIsNotNone(s._mixed_grasp_scope())
         self.assertEqual(s.task.take_action_cnt, 3)
@@ -193,7 +193,7 @@ class GraspMixTests(unittest.TestCase):
         s._next_event = s._submission_event()
         s.publish("simultaneous interaction and semantic review")
         self.assertIn(pending["proposal_id"], s._announced_transition_ids)
-        response = mixed_response(s, "keep_system0")
+        response = mixed_response(s, "keep_policy")
         response["evidence"] = evidence(s)
         before = s.task.take_action_cnt
         result = s.run_mixed_keep(response)
@@ -219,7 +219,7 @@ class GraspMixTests(unittest.TestCase):
             closure_evidence=dict(closures=[{}]),
         )
         s.publish("progress review during interaction")
-        response = mixed_response(s, "keep_system0")
+        response = mixed_response(s, "keep_policy")
         response["evidence"] = evidence(s)
         before = s.task.take_action_cnt
         result = s.run_mixed_keep(response)
@@ -237,7 +237,7 @@ class GraspMixTests(unittest.TestCase):
         s.task.ownrobot.state[[6, 13]] = [0.08, 1.0]
         s.native.last_obs = s.native.observation()
         s._acquired_grasp_arms.add("left")
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for i, action in enumerate(s.model.pending_actions):
             action[[6, 13]] = [0.08 if i < 8 else 0.8, 1.0]
         s._next_event = s._operation_event()
@@ -251,18 +251,18 @@ class GraspMixTests(unittest.TestCase):
             from_subtask=goal["current_subtask"],
             candidate_subtask="Operate the next item",
         )
-        response = mixed_response(s, "keep_system0")
+        response = mixed_response(s, "keep_policy")
         response["evidence"] = evidence(s)
         response["release_outcomes"] = {"left": "released"}
         before = s.task.take_action_cnt
-        prepare = s._prepare_fresh_system0_proposal
+        prepare = s._prepare_fresh_policy_proposal
 
         def prepare_with_submission():
             prepare()
             s.model.conditioner.pending_transition = pending
 
         with patch.object(
-            s, "_prepare_fresh_system0_proposal", side_effect=prepare_with_submission
+            s, "_prepare_fresh_policy_proposal", side_effect=prepare_with_submission
         ):
             result = s.run_mixed_keep(response)
         self.assertEqual(s.task.take_action_cnt, before + response["steps"])

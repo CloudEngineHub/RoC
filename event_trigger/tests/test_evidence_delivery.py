@@ -34,7 +34,7 @@ class EvidenceDeliveryTests(unittest.TestCase):
                 a: dict(position=[0.0, 0.0, 0.3], quaternion_wxyz=[1.0, 0.0, 0.0, 0.0])
                 for a in ("left", "right")
             },
-            system05=dict(
+            monitor=dict(
                 current_subtask="Acquire and place the objects in the required locations",
                 approved_completed_subtasks=["Prepare the workspace"],
                 instance_id="stage-1",
@@ -49,7 +49,7 @@ class EvidenceDeliveryTests(unittest.TestCase):
         delivery = EvidenceDelivery()
         first = delivery.prepare(self.packet)
         retry = delivery.prepare(self.packet)
-        self.assertEqual(first["system05"], retry["system05"])
+        self.assertEqual(first["monitor"], retry["monitor"])
         self.assertEqual(retry["evidence_delivery"]["reused_blocks"], 0)
 
     def test_same_evidence_reuses_one_value_and_changed_evidence_remains_current(self):
@@ -65,8 +65,8 @@ class EvidenceDeliveryTests(unittest.TestCase):
         self.assertEqual(second["request_id"], "request-2")
         self.assertEqual(second["step_id"], 3)
         self.assertEqual(
-            second["system05"],
-            {"evidence_ref": first["evidence_delivery"]["input_id"] + "#/system05"},
+            second["monitor"],
+            {"evidence_ref": first["evidence_delivery"]["input_id"] + "#/monitor"},
         )
         self.assertEqual(
             second["current_state"], {"evidence_ref": "input-1#/current_state"}
@@ -81,7 +81,7 @@ class EvidenceDeliveryTests(unittest.TestCase):
         other = dict(self.packet, episode_id="two")
         value = delivery.prepare(other)
         self.assertEqual(value["evidence_delivery"]["reused_blocks"], 0)
-        self.assertEqual(value["system05"], self.packet["system05"])
+        self.assertEqual(value["monitor"], self.packet["monitor"])
 
     def test_stable_history_paths_use_references_and_full_file_keeps_exact_values(self):
         packet = dict(
@@ -193,9 +193,9 @@ class EvidenceDeliveryTests(unittest.TestCase):
                 visible["evidence_delivery"]["complete_current_evidence_path"]
             ).read_text()
         )
-        self.assertEqual(source["system05"], self.packet["system05"])
+        self.assertEqual(source["monitor"], self.packet["monitor"])
         self.assertEqual(source["current_eef"], self.packet["current_eef"])
-        self.assertIn("evidence_ref", visible["system05"])
+        self.assertIn("evidence_ref", visible["monitor"])
         self.assertEqual(sum(item["type"] == "inputText" for item in first), 1)
         self.assertEqual(sum(item["type"] == "inputImage" for item in first), 3)
         self.assertEqual(sum(item["type"] == "inputImage" for item in second), 0)
@@ -215,17 +215,17 @@ class EvidenceDeliveryTests(unittest.TestCase):
             before_eef=deepcopy(packet["current_eef"]),
             after_eef=deepcopy(packet["current_eef"]),
         )
-        packet["system0_proposal"] = dict(
-            injected_condition=deepcopy(packet["system05"])
+        packet["policy_proposal"] = dict(
+            injected_condition=deepcopy(packet["monitor"])
         )
         packet["supervisor_event"] = dict(
             prefix_replan=dict(
-                system05_before=deepcopy(packet["system05"]),
-                system05_after=deepcopy(packet["system05"]),
+                monitor_before=deepcopy(packet["monitor"]),
+                monitor_after=deepcopy(packet["monitor"]),
             )
         )
         projected = model_view(packet)
-        self.assertEqual(projected["system0_proposal"], {"condition_ref": "#/system05"})
+        self.assertEqual(projected["policy_proposal"], {"condition_ref": "#/monitor"})
         self.assertNotIn("after_eef", projected["previous_result"])
         self.assertEqual(projected["previous_result"]["after_eef_ref"], "#/current_eef")
         self.assertNotIn("policy_history_path", projected["same_episode_history"])
@@ -235,7 +235,7 @@ class EvidenceDeliveryTests(unittest.TestCase):
         self.assertIn("after_eef", packet["previous_result"])
         self.assertEqual(
             projected["supervisor_event"]["prefix_replan"],
-            dict(system05_before_ref="#/system05", system05_after_ref="#/system05"),
+            dict(monitor_before_ref="#/monitor", monitor_after_ref="#/monitor"),
         )
 
     def test_rejected_reply_does_not_advance_reference_counter(self):
@@ -252,7 +252,7 @@ class EvidenceDeliveryTests(unittest.TestCase):
         from math import cos, sin
 
         packet = deepcopy(self.packet)
-        packet["owner"] = "system0"
+        packet["owner"] = "policy"
         rows = [
             dict(
                 queue_index=i,
@@ -267,14 +267,14 @@ class EvidenceDeliveryTests(unittest.TestCase):
             )
             for i in range(32)
         ]
-        packet["system0_proposal"] = dict(
+        packet["policy_proposal"] = dict(
             proposal_id="candidate",
             action_sha256="digest",
             proposal_path="/episode/exact_candidate.json",
             actions_qpos=[[0.0] * 14] * 32,
             eef_trajectory=rows,
         )
-        result = model_view(packet)["system0_proposal"]
+        result = model_view(packet)["policy_proposal"]
         self.assertNotIn("actions_qpos", result)
         self.assertNotIn("eef_trajectory", result)
         self.assertEqual(len(result["candidate_full_motion_table"]), 32)
@@ -311,7 +311,7 @@ class EvidenceDeliveryTests(unittest.TestCase):
         self.assertLess(compact_size, 0.8 * old_size)
         self.assertEqual(result["action_sha256"], "digest")
         self.assertEqual(result["proposal_path"], "/episode/exact_candidate.json")
-        self.assertIn("actions_qpos", packet["system0_proposal"])
+        self.assertIn("actions_qpos", packet["policy_proposal"])
 
     def test_scoped_history_reader_keeps_actual_before_action_after_and_selected_arm(
         self,
@@ -328,7 +328,7 @@ class EvidenceDeliveryTests(unittest.TestCase):
             dict(
                 before_step_id=i - 1,
                 after_step_id=i,
-                source="SYSTEM0_POLICY",
+                source="POLICY_ACTION",
                 executed_action=list(range(14)),
                 before_eef=dict(left={"z": i - 1}, right={"z": 2 * (i - 1)}),
                 after_eef=dict(left={"z": i}, right={"z": 2 * i}),

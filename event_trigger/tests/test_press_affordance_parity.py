@@ -76,7 +76,7 @@ class PressAffordanceParityTests(unittest.TestCase):
         self.assertEqual(withdrawal_prefix(cycles, p)["maximum_steps"], 3)
         p["remaining_steps"] = 32
         # Rotate own-robot coordinates and loading direction: no task/world-z recipe.
-        for poses in [p["current_eef"], *p["system0_proposal"]["eef_trajectory"]]:
+        for poses in [p["current_eef"], *p["policy_proposal"]["eef_trajectory"]]:
             for arm in ("left", "right"):
                 q = poses[arm]["position"]
                 poses[arm]["position"] = [q[2], q[1], q[0]]
@@ -99,9 +99,9 @@ class PressAffordanceParityTests(unittest.TestCase):
 
     def test_combined_retreat_host_keeps_the_same_scope_restrictions(self):
         for owner, goals, expected in [
-            ("system0", {"left": "press"}, True),
-            ("system0", {"left": "press", "right": "acquire"}, False),
-            ("system0", {"left": "press", "right": "release"}, False),
+            ("policy", {"left": "press"}, True),
+            ("policy", {"left": "press", "right": "acquire"}, False),
+            ("policy", {"left": "press", "right": "release"}, False),
             ("gpt", {"left": "press"}, False),
         ]:
             with self.subTest(owner=owner, goals=goals):

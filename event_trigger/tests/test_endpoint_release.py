@@ -92,7 +92,7 @@ def test_invalid_release_is_rejected_before_any_motion(invalid):
     with transaction() as (s, tools):
         r = prepare(s, tools)
         if invalid == "not_direct":
-            s.owner = "system0"
+            s.owner = "policy"
         elif invalid == "no_until":
             r.pop("until_target")
             r["steps"] = 5

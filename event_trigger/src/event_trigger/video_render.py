@@ -41,8 +41,8 @@ def _decision_kind(decision):
         "accept_policy_transition",
         "verify_completion",
         "semantic_repair_no_takeover",
-        "complete_stage_query_system05",
-        "reject_and_requery_system05_successor",
+        "complete_stage_query_monitor",
+        "reject_and_requery_monitor_successor",
         "complete_subtask_and_handoff",
     ):
         return "semantic"
@@ -106,7 +106,7 @@ def executed_intents(live, through):
     for row in json.loads(path.read_text()):
         if row.get("source") not in (
             "GPT_ACTION",
-            "GPT_SYSTEM0_EDIT",
+            "GPT_POLICY_EDIT",
             "GPT_RETURN_INITIAL_JOINTS",
             "RULE_EEF",
         ):
@@ -198,7 +198,7 @@ def main():
     small = ImageFont.truetype(font_path, 20)
     cameras = ["cam_high", "cam_left_wrist", "cam_right_wrist"]
     colors = {
-        "SYSTEM0_POLICY": "#3291ff",
+        "POLICY_ACTION": "#3291ff",
         "RULE_EEF": "#63d6e8",
         "GPT_ACTION": "#e655be",
         "GPT_RETURN_INITIAL_JOINTS": "#77dd99",
@@ -222,7 +222,7 @@ def main():
             ),
             fill="#49cf7b"
             if transition["source"] == "GPT_ACTION"
-            and steps[end].get("owner") == "system0"
+            and steps[end].get("owner") == "policy"
             else colors.get(transition["source"], "#bbc7d1"),
             width=8,
         )
@@ -280,7 +280,7 @@ def main():
                 )
                 marker = marker_by_step.get(step)
                 row = steps.get(step, {})
-                mixed_active = source == "GPT_ACTION" and row.get("owner") == "system0"
+                mixed_active = source == "GPT_ACTION" and row.get("owner") == "policy"
                 direct_active = source == "GPT_RETURN_INITIAL_JOINTS" or (
                     source == "GPT_ACTION" and not mixed_active
                 )
@@ -310,11 +310,11 @@ def main():
                 progress_text = f"{progress:.3f}" if progress is not None else "N/A"
                 draw.text(
                     (14, 38),
-                    f"ACK {step} | {source} | recorded sim {simulation_time:.2f}s | System05 index {subtask.get('committed_idx', 'N/A')} | progress {progress_text}",
+                    f"ACK {step} | {source} | recorded sim {simulation_time:.2f}s | Monitor index {subtask.get('committed_idx', 'N/A')} | progress {progress_text}",
                     fill=colors.get(source, "white"),
                     font=font,
                 )
-                committed = "System0.5 committed: " + subtask.get(
+                committed = "Monitor committed: " + subtask.get(
                     "current_subtask", "Initial observed RGB"
                 )
                 draw.text(
@@ -360,7 +360,7 @@ def main():
                         details += f" | {marker['grasp_judgments']} grasp judgment(s)"
                 else:
                     details = (
-                        "GPT mixed correction under System0 ownership"
+                        "GPT mixed correction under Policy ownership"
                         if mixed_active
                         else "GPT controls this ACK after takeover"
                         if direct_active
@@ -379,7 +379,7 @@ def main():
                 )
                 draw.text(
                     (14, 683),
-                    "Blue System0  |  Pink GPT direct  |  Yellow review/allow  |  Green correction  |  Red takeover  |  Purple semantic",
+                    "Blue Policy  |  Pink GPT direct  |  Yellow review/allow  |  Green correction  |  Red takeover  |  Purple semantic",
                     fill="white",
                     font=small,
                 )

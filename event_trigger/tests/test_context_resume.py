@@ -20,7 +20,7 @@ def refreshed(pending):
         current_state=[0.0] * 14,
         current_eef={"left": {"position": [0, 0, 1]}},
         remaining_steps=50,
-        system0_proposal={
+        policy_proposal={
             "proposal_id": "same-candidate",
             "action_sha256": "same-commands",
         },
@@ -349,7 +349,7 @@ def test_only_exact_confirmed_unexecuted_retirement_can_resume(refreshed, damage
     elif damage in ("changed_candidate", "changed_eef"):
         v = d.read(p.fresh["input_path"])
         if damage == "changed_candidate":
-            v["system0_proposal"]["proposal_id"] = "different"
+            v["policy_proposal"]["proposal_id"] = "different"
         else:
             v["current_eef"]["left"]["position"][2] = 0.99
         atomic(Path(p.fresh["input_path"]), v)

@@ -36,7 +36,7 @@ def unloaded(tmp_path):
         outcome_verified=False,
         preparation_arms=("left", "right"),
     )
-    s._prepare_fresh_system0_proposal()
+    s._prepare_fresh_policy_proposal()
     for i, action in enumerate(s.model.pending_actions):
         action[[6, 13]] = 0.0
         action[[2, 9]] = [0.08 if i == 0 else 0.11, 0.1]

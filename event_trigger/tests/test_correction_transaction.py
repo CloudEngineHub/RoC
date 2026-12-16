@@ -93,11 +93,11 @@ def correction(tmp_path, monkeypatch):
         episode_id="one-scene",
         request_id="same-native-request",
         step_id=554,
-        owner="system0",
+        owner="policy",
         observation_path=str(
             root / "episode/rollout/observations/0000/observation.json"
         ),
-        system05=dict(
+        monitor=dict(
             instance_id="same-stage",
             current_subtask="Press the button.",
             approved_completed_subtasks=[],
@@ -109,7 +109,7 @@ def correction(tmp_path, monkeypatch):
             correction_execution_limit=5,
         ),
         press_review=dict(states=dict(left="unloaded")),
-        system0_proposal=proposal,
+        policy_proposal=proposal,
         current_state=[0] * 13 + [1],
         current_eef={
             arm: dict(
@@ -338,7 +338,7 @@ def test_successful_transaction_releases_original_worker_rotation_pin(
     packet["request_id"] = "new-native-request"
     if success == "actual_ack":
         packet["step_id"] = 558
-        packet["system0_proposal"].update(
+        packet["policy_proposal"].update(
             proposal_id="fresh-candidate",
             action_sha256="fresh-raw-command-hash",
             source_native_step=558,
@@ -385,9 +385,9 @@ def test_mismatched_or_uncertain_execution_cannot_be_labeled_zero_motion_correct
     elif damage == "request":
         packet["request_id"] = "another-native-request"
     elif damage == "candidate_id":
-        packet["system0_proposal"]["proposal_id"] = "another-candidate"
+        packet["policy_proposal"]["proposal_id"] = "another-candidate"
     elif damage == "candidate_hash":
-        packet["system0_proposal"]["action_sha256"] = "another-command-hash"
+        packet["policy_proposal"]["action_sha256"] = "another-command-hash"
     elif damage == "physical_ack":
         packet["step_id"] = 555
     elif damage == "semantic":
@@ -395,7 +395,7 @@ def test_mismatched_or_uncertain_execution_cannot_be_labeled_zero_motion_correct
     elif damage == "memory":
         packet["memory_version"] = 1
     elif damage == "stage":
-        packet["system05"]["instance_id"] = "another-stage"
+        packet["monitor"]["instance_id"] = "another-stage"
     elif damage == "current_state":
         packet["current_state"][0] = 0.1
     elif damage == "current_eef":
@@ -479,8 +479,8 @@ def test_actual_worker_view_delivers_rejected_judgment_and_current_motion_bound_
     from event_trigger.launcher.motion_view import decode
 
     assert (
-        decode(result["input"]["system0_proposal"]["motion"])
-        == p.packet["system0_proposal"]["candidate_full_motion_table"]
+        decode(result["input"]["policy_proposal"]["motion"])
+        == p.packet["policy_proposal"]["candidate_full_motion_table"]
     )
     assert p.notes.read_bytes() == before
     assert not Path(p.event["decision_path"]).exists()
@@ -494,12 +494,12 @@ def test_press_bound_uses_real_native_fixed_point_table_without_unpublished_traj
     from event_trigger.launcher.correction_context import press_constraints
 
     p = correction
-    assert "eef_trajectory" not in p.packet["system0_proposal"]
+    assert "eef_trajectory" not in p.packet["policy_proposal"]
     bound = press_constraints(p.packet)
     assert bound is not None, (
         "Actual native/public packets expose the exact table, not eef_trajectory"
     )
-    assert bound["proposal_id"] == p.packet["system0_proposal"]["proposal_id"]
+    assert bound["proposal_id"] == p.packet["policy_proposal"]["proposal_id"]
     left = bound["arms"]["left"]
     assert left["maximum_renewed_descent_mm"] == 2
     assert left["maximum_unedited_inspection_prefix"] == 0
@@ -515,7 +515,7 @@ def test_public_bounds_and_edit_feedback_follow_horizontal_loading(correction):
     packet = deepcopy(correction.packet)
     packet["press_review"]["loading_directions"] = {"left": [1.0, 0.0, 0.0]}
     packet["current_eef"]["left"]["position"] = [-1.0, 0.0, 0.0]
-    proposal = packet["system0_proposal"]
+    proposal = packet["policy_proposal"]
     columns = proposal["candidate_motion_columns"]
     for row in proposal["candidate_full_motion_table"]:
         ix = columns.index("left_native_EEF_delta_um_x")
@@ -545,7 +545,7 @@ def test_press_motion_bound_checks_descent_from_highest_retreat_not_old_contact_
     packet = deepcopy(p.packet)
     # All poses remain above the current1m reference, but command4 descends
     # 2.1mm from the reviewed10mm retreat peak and is not an inspect prefix.
-    packet["system0_proposal"]["eef_trajectory"] = [
+    packet["policy_proposal"]["eef_trajectory"] = [
         dict(left=dict(position=[0, 0, z]), right=dict(position=[0, 0, 1.2]))
         for z in [1.001, 1.010, 1.009, 1.0079]
     ]
@@ -567,7 +567,7 @@ def test_fixed_point_press_boundary_reports_half_um_uncertainty_conservatively(
     from event_trigger.launcher.correction_context import press_constraints
 
     packet = deepcopy(correction.packet)
-    table = packet["system0_proposal"]["candidate_full_motion_table"]
+    table = packet["policy_proposal"]["candidate_full_motion_table"]
     for row in table:
         row[4] = row[7] = delta_um
     bound = press_constraints(packet)["arms"]["left"]
@@ -580,7 +580,7 @@ def test_exact_native_float_two_mm_boundary_remains_allowed(correction):
     from event_trigger.launcher.correction_context import press_constraints
 
     packet = deepcopy(correction.packet)
-    packet["system0_proposal"]["eef_trajectory"] = [
+    packet["policy_proposal"]["eef_trajectory"] = [
         dict(left=dict(position=[0, 0, 1.0 - 0.002]), right=dict(position=[0, 0, 1.2]))
         for _ in range(4)
     ]
@@ -611,7 +611,7 @@ def test_feedback_includes_other_reviewed_arm_that_native_guard_checks(correctio
     packet["mixed_control"] = dict(goals={"left": "press"})
     left = packet["current_eef"]["left"]["position"][2]
     right = packet["current_eef"]["right"]["position"][2]
-    packet["system0_proposal"]["eef_trajectory"] = [
+    packet["policy_proposal"]["eef_trajectory"] = [
         dict(
             left=dict(position=[0, 0, left - 0.00455]),
             right=dict(position=[0, 0, right + 0.003]),
@@ -638,7 +638,7 @@ def test_unattempted_arm_feedback_matches_current_height_only_guard(correction):
     packet["mixed_control"] = dict(goals={"left": "press"})
     left = packet["current_eef"]["left"]["position"][2]
     right = packet["current_eef"]["right"]["position"][2]
-    packet["system0_proposal"]["eef_trajectory"] = [
+    packet["policy_proposal"]["eef_trajectory"] = [
         dict(left=dict(position=[0, 0, z]), right=dict(position=[0, 0, right]))
         for z in [left + 0.010, left + 0.005]
     ]
@@ -682,7 +682,7 @@ def test_rejected_edit_reports_actual_interpolated_first_descent(
 
     packet = deepcopy(correction.packet)
     packet["current_eef"]["left"]["position"][2] = 0.978912353515625
-    table = packet["system0_proposal"]["candidate_full_motion_table"]
+    table = packet["policy_proposal"]["candidate_full_motion_table"]
     for row in table:
         row[4] = -17203
     decision = dict(
@@ -701,7 +701,7 @@ def test_rejected_edit_reports_actual_interpolated_first_descent(
     assert left["first_command_descent_from_current_mm"] == pytest.approx(descent)
     assert left["coordinate_rounding_bound_um"] == 0.5
     assert packet == original
-    packet["system0_proposal"]["eef_trajectory"] = [
+    packet["policy_proposal"]["eef_trajectory"] = [
         {
             arm: dict(
                 position=[

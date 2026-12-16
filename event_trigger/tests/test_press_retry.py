@@ -11,7 +11,7 @@ class PressRetryTests(unittest.TestCase):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.s = session_double(self.tmp.name)
-        self.s._prepare_fresh_system0_proposal()
+        self.s._prepare_fresh_policy_proposal()
         self.s.publish("candidate")
         self.s.run_approved_policy(mixed_response(self.s, "approve", 1))
         self.scope = dict(press_motion={"left": dict(descended=True, retreated=True)})

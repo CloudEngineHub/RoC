@@ -67,15 +67,15 @@ def direct_packet(packet):
         ),
         instruction="Use the persistent conversation first; open relevant earlier RGB/action/EEF records by path only when useful.",
     )
-    result["system05"] = {
-        name: deepcopy(packet["system05"][name])
+    result["monitor"] = {
+        name: deepcopy(packet["monitor"][name])
         for name in (
             "current_subtask",
             "approved_completed_subtasks",
             "instance_id",
             "committed_idx",
         )
-        if name in packet["system05"]
+        if name in packet["monitor"]
     }
     return result
 

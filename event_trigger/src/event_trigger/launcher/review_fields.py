@@ -16,10 +16,10 @@ FIELDS = (
     "eef_control_feedback",
     "current_eef",
     "current_state",
-    "system0_proposal",
+    "policy_proposal",
     "mixed_control",
     "previous_result",
-    "system05",
+    "monitor",
     "pending_transition",
     "supervisor_event",
     "measured_finger_joints_m",
@@ -53,11 +53,11 @@ def press_field(packet, constraints):
             reason="An unresolved unloaded press arm has a current candidate motion bound.",
             value=constraints,
         )
-    if packet.get("system0_proposal") is None:
+    if packet.get("policy_proposal") is None:
         return dict(
             status="not_applicable",
             applicable=False,
-            reason="This request has no System0 candidate to bound; native EEF/press validation still applies.",
+            reason="This request has no Policy candidate to bound; native EEF/press validation still applies.",
             value=None,
         )
     if any(state == "unloaded" for state in states.values()):
@@ -79,8 +79,8 @@ def press_field(packet, constraints):
 
 def project(view, packet):
     """Put the current phase first and candidate columns beside their commands."""
-    proposal = view["input"].get("system0_proposal")
-    native_proposal = packet.get("system0_proposal") or {}
+    proposal = view["input"].get("policy_proposal")
+    native_proposal = packet.get("policy_proposal") or {}
     standing = view.get("standing_context", {})
     if isinstance(proposal, dict):
         for name in ("candidate_motion_columns", "candidate_motion_units"):
@@ -91,14 +91,14 @@ def project(view, packet):
     if guide:
         view["presentation_guide"] = guide.replace(
             "standing_context.candidate_motion_columns",
-            "input.system0_proposal.candidate_motion_columns",
+            "input.policy_proposal.candidate_motion_columns",
         )
     view["current_review"] = dict(
         request_id=packet.get("request_id"),
         step_id=packet.get("step_id"),
         owner=packet.get("owner"),
         skill=(packet.get("skill_route") or {}).get("skill"),
-        stage_instance=(packet.get("system05") or {}).get("instance_id"),
+        stage_instance=(packet.get("monitor") or {}).get("instance_id"),
         press_states=deepcopy((packet.get("press_review") or {}).get("states", {})),
         press_motion_constraints_status=packet["press_motion_constraints"]["status"],
         validation_correction=bool(packet.get("validation_correction")),
@@ -141,12 +141,12 @@ def field(view, name):
         ):
             return deepcopy(value)
     if name in ("candidate_motion_columns", "candidate_motion_units"):
-        proposal = packet.get("system0_proposal")
+        proposal = packet.get("policy_proposal")
         if not isinstance(proposal, dict):
             return dict(
                 status="not_applicable",
                 applicable=False,
-                reason="This request has no System0 candidate.",
+                reason="This request has no Policy candidate.",
                 value=None,
             )
         if name in proposal:
@@ -193,7 +193,7 @@ def field(view, name):
         "new_execution_segments": "No additional earlier execution segments are attached to this request.",
         "pending_transition": "No pending semantic transition is attached to this request.",
         "supervisor_event": "No supervisor event record is attached to this request.",
-        "system0_proposal": "This request contains no System0 candidate.",
+        "policy_proposal": "This request contains no Policy candidate.",
     }
     if name in optional:
         return dict(

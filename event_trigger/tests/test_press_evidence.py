@@ -61,7 +61,7 @@ class PressEvidenceTests(unittest.TestCase):
         self.assertEqual(compact_stroke(stroke)["acks"], [6, 7, 7])
 
     def test_policy_continuation_preserves_same_stroke_correction_evidence(self):
-        for source in ("GPT_ACTION", "GPT_SYSTEM0_EDIT"):
+        for source in ("GPT_ACTION", "GPT_POLICY_EDIT"):
             with self.subTest(source=source):
                 rows = records([0.50, 0.48, 0.46, 0.48, 0.52, 0.30, 0.29, 0.28])
                 rows[5].update(source=source, before_eef=rows[4]["after_eef"])

@@ -19,8 +19,8 @@ def test_generic_provider_preflight_needs_no_policy_paths(tmp_path, monkeypatch)
     config.write_text(
         json.dumps(
             dict(
-                system0=dict(factory="external_fixture:model"),
-                system05=dict(factory="event_trigger.bindings:attached_system05"),
+                policy=dict(factory="external_fixture:model"),
+                monitor=dict(factory="event_trigger.bindings:attached_monitor"),
                 environment=dict(factory="external_fixture:environment"),
             )
         )

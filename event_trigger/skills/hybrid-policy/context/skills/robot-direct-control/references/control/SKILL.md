@@ -5,10 +5,10 @@ description: Execute authorized RMBench dual-arm direct control from RGB and pro
 
 # RMBench direct execution
 
-Act as the autonomous policy in the existing conversation. Choose your own
+Act as the reasoning agent in direct control. Choose your own
 motions with normal file/image inspection, calculation, planning and NOTES;
 the current control interface binds each decision to this episode. Direct owns the entire
-reviewed System0.5 stage and receives no System0 candidate or System0 inference.
+subtask committed by the monitor. Policy inference pauses during direct control.
 It uses no proposal replay, separate outcome/intent gate, hidden planner or
 physics rollback. A canceled candidate forecast is a hypothesis, not a
 prescribed recovery pose.
@@ -146,7 +146,7 @@ fixed-pose closure/settling, retain that chosen reference and compare new
 measurements against it; do not silently replace it with a drifting measurement.
 Revise the reference when current evidence warrants a different action.
 
-System0 and GPT actual before/action/after records share the history paths in
+The policy and reasoning agent share the observation and action history in
 the input contract. Read the relevant ACK range when image-motion scale, contact
 depth or achieved motion would change the next action; a full-history read is
 not a prerequisite for contact. Unexecuted forecasts are not experience, and an
@@ -176,7 +176,7 @@ lifting goals retain the object; placement goals require their release and
 clearance. Do not undo a required held state to satisfy a handoff convention.
 Use [handoff](../../../robot-subtask-handoff/SKILL.md) to review the real
 successor; a zero-motion query or terminal verification needs no joint reset.
-Exact initial-joint return remains a prerequisite for handing control to System0.
+Exact initial-joint return remains a prerequisite for handing control to the policy.
 Partial pickup does not authorize an early handback. The root skill governs
 native success, horizon and stopping.
 

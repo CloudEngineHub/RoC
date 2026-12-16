@@ -173,7 +173,7 @@ def test_invalid_motion_metadata_cannot_reach_execution(value):
 def test_interface_delivery_is_metadata_driven_atomic_and_once_per_context():
     delivery = InstructionDelivery()
     initial = dict(
-        owner="system0",
+        owner="policy",
         initial_goal_review=True,
         instruction="Task label alone does not activate an interface",
         skill_route=dict(skill="robot-event-review"),
@@ -184,7 +184,7 @@ def test_interface_delivery_is_metadata_driven_atomic_and_once_per_context():
     )
     delivery.commit()
     mixed = dict(
-        owner="system0",
+        owner="policy",
         mixed_control=dict(goals={"left": "press", "right": "acquire"}),
         press_review=dict(states={"left": "loading"}),
         skill_route=dict(skill="robot-grasp-mix"),

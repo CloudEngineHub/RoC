@@ -47,7 +47,7 @@ def transaction(
         )
         provider.successor_text = successor
         provider.successor_metadata = metadata or {}
-        session._prepare_fresh_system0_proposal()
+        session._prepare_fresh_policy_proposal()
         session.owner = "gpt"
         session.owner_epoch += 1
         active = session._condition_summary()
@@ -113,7 +113,7 @@ def handoff_response(session):
     return dict(
         mode="handoff",
         request_id=session.request_id,
-        reason="Approve the actual current System0.5 successor and completed memory",
+        reason="Approve the actual current Monitor successor and completed memory",
         evidence=evidence(session),
         proposal_id=proposal["proposal_id"],
         press_arms=["left"] if proposal["candidate_subtask"] == PRESS else [],
@@ -185,7 +185,7 @@ class SuccessorRecurrenceTests(unittest.TestCase):
         self.assertEqual(active["approved_completed_subtasks"], expected_memory)
         self.assertEqual(active["committed_idx"], before["committed_idx"] + 1)
         self.assertNotEqual(active["instance_id"], before["instance_id"])
-        self.assertEqual(session.owner, "system0")
+        self.assertEqual(session.owner, "policy")
         self.assertIsNone(session.takeover)
         self.assertIsNone(session.awaiting_successor)
         self.assertEqual(

@@ -24,7 +24,7 @@ def recorded(tmp_path):
     packet = dict(
         fixture.packet,
         request_id="current",
-        system05=dict(current_subtask="Press the button one time."),
+        monitor=dict(current_subtask="Press the button one time."),
         full_observation_path=str(output / "observations/0001/observation.json"),
     )
     source = Path(packet["full_observation_path"])

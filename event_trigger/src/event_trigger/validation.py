@@ -157,7 +157,7 @@ def validate(*, config=None, synthetic=True):
             prior = bindings._settings
             settings = json.loads(Path(config).read_text())
             bindings.configure(settings)
-            options = settings["system0"].get("options", {})
+            options = settings["policy"].get("options", {})
             result["external_resources"] = {}
             resource_keys = (
                 (
@@ -167,8 +167,8 @@ def validate(*, config=None, synthetic=True):
                     "monitor_checkpoint",
                 )
                 if (
-                    settings["system0"]["factory"]
-                    == "event_trigger.adapters.policy:create_system0"
+                    settings["policy"]["factory"]
+                    == "event_trigger.adapters.policy:create_policy"
                 )
                 else ()
             )
@@ -184,7 +184,7 @@ def validate(*, config=None, synthetic=True):
                 failures.append("agent.max_total_tokens must be a nonnegative integer")
             result["external_factories"] = {
                 name: callable(bindings.factory(settings[name]["factory"]))
-                for name in ("system0", "system05", "environment")
+                for name in ("policy", "monitor", "environment")
             }
             result["external_resource_checks"] = dict(
                 builtin_policy=bool(resource_keys),

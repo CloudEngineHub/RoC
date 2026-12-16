@@ -54,7 +54,7 @@ class CorrectiveDirectSession(ThreeEventDirectSession):
         return int(edge["action_offset"])
 
     def _release_feedback_event(self):
-        if self.owner != "system0":
+        if self.owner != "policy":
             return None
         openings = list(self._grippers())
         feedback = []
@@ -87,7 +87,7 @@ class CorrectiveDirectSession(ThreeEventDirectSession):
         return None
 
     def _operation_event(self):
-        if self.owner != "system0":
+        if self.owner != "policy":
             return None
         feedback = self._release_feedback_event()
         if feedback:
@@ -119,7 +119,7 @@ class CorrectiveDirectSession(ThreeEventDirectSession):
         return self._pre_release_event()
 
     def _pre_release_event(self):
-        if self.owner != "system0":
+        if self.owner != "policy":
             return None
         actions = list(self.model.pending_actions)
         openings = list(self._grippers())
@@ -215,7 +215,7 @@ class CorrectiveDirectSession(ThreeEventDirectSession):
             ],
             gripper_review="near actuation onset/crossing and opening feedback",
             gripper_default="hold current continuous command",
-            future_system0_proposal_provided=False,
+            future_policy_proposal_provided=False,
         )
         write_json(path, manifest)
         return packet

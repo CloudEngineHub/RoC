@@ -61,7 +61,7 @@ class SparseReleaseTests(unittest.TestCase):
         )
         self.assertFalse(any(r.get("release_outcomes") for r in s.mixed_grasp_events))
         self.assertEqual(len(s._experience), 64)
-        r = mixed_response(s, "keep_system0", 1)
+        r = mixed_response(s, "keep_policy", 1)
         r.update(release_outcomes={"left": "released"}, evidence=evidence(s))
         s.run_mixed_keep(r)
         self.assertEqual(s._mixed_grasp_scope()["goals"], {"left": "acquire"})

@@ -9,8 +9,8 @@ from support import composition
 
 def without_future(s, tools):
     decision = ready(s, tools, terminal=True)
-    s.packet["system0_proposal"] = None
-    tools.request["system0_proposal"] = None
+    s.packet["policy_proposal"] = None
+    tools.request["policy_proposal"] = None
     s._action_review_snapshot = None
     return decision
 

@@ -9,7 +9,7 @@ def test_final_candidate_can_be_corrected_and_handed_back_to_exact_policy():
     with transaction() as (session, tools):
         decision = ready(session, tools)
         decide(tools, **dict(decision, press_arms=[], final_policy_stage=True))
-        assert session._policy_finish_active() and session.owner == "system0"
+        assert session._policy_finish_active() and session.owner == "policy"
         tools._packet(dict(result=None, packet=session.publish("Inspect final stage")))
         assert tools.request["finish_routing"]["policy_finishes"]
         assert "eef" in tools.request["allowed_decisions"]
@@ -23,7 +23,7 @@ def test_final_candidate_can_be_corrected_and_handed_back_to_exact_policy():
         decide(tools, **correction)
         assert session.task.take_action_cnt == prev + 1
         assert (
-            session.owner == "system0"
+            session.owner == "policy"
             and session._experience[-1]["source"] == "GPT_ACTION"
         )
         assert "verify_completion" not in tools.request["allowed_decisions"]
@@ -32,7 +32,7 @@ def test_final_candidate_can_be_corrected_and_handed_back_to_exact_policy():
         if requests_press_intent(tools.request, "approve"):
             allow.update(press_arms=[], final_policy_stage=True)
         decide(tools, **allow)
-        assert session._experience[-1]["source"] == "SYSTEM0_POLICY"
+        assert session._experience[-1]["source"] == "POLICY_ACTION"
 
 
 def test_final_exclusive_can_hand_back_without_changing_goal():
@@ -40,13 +40,13 @@ def test_final_exclusive_can_hand_back_without_changing_goal():
         goal = session._operation_goal()
         session._classify_policy_finish(goal, True)
         tools._packet(dict(result=None, packet=session.publish("Final correction")))
-        assert "resume_system0" in tools.request["allowed_decisions"]
+        assert "resume_policy" in tools.request["allowed_decisions"]
         decide(
             tools,
-            mode="resume_system0",
+            mode="resume_policy",
             reason="The original policy can finish from this recovered pose.",
             trajectory_recovered=True,
-            safe_system0_entry=True,
+            safe_policy_entry=True,
             requirements=[
                 dict(
                     description="The corrected pose permits policy entry.",
@@ -54,7 +54,7 @@ def test_final_exclusive_can_hand_back_without_changing_goal():
                 )
             ],
         )
-        assert session._operation_goal() == goal and session.owner == "system0"
+        assert session._operation_goal() == goal and session.owner == "policy"
         assert session.takeover is None
         if not session._experience:
             response = mixed_response(session, "approve", 1)
@@ -64,7 +64,7 @@ def test_final_exclusive_can_hand_back_without_changing_goal():
             if requests_press_intent(tools.request, "approve"):
                 decision.update(press_arms=[], final_policy_stage=True)
             decide(tools, **decision)
-        assert session._experience[-1]["source"] == "SYSTEM0_POLICY"
+        assert session._experience[-1]["source"] == "POLICY_ACTION"
 
 
 def test_final_classification_can_be_cleared_and_horizon_reserves_policy_ack():
@@ -79,7 +79,7 @@ def test_final_classification_can_be_cleared_and_horizon_reserves_policy_ack():
         packet = dict(packet, remaining_steps=1)
         session._route_final_execution(packet)
         assert not {"eef", "edit", "takeover"}.intersection(packet["allowed_decisions"])
-        assert "resume_system0" in packet["allowed_decisions"]
+        assert "resume_policy" in packet["allowed_decisions"]
         session._classify_policy_finish(goal, False)
         assert not session._policy_finish_active()
 
@@ -91,7 +91,7 @@ def test_pose_attainment_does_not_certify_target_motion_at_completion():
         "arms": ["left"],
         "basis": "reviewed_loading_execution",
     }
-    assert reusable_press_receipt(scope, receipt, "keep_system0")
+    assert reusable_press_receipt(scope, receipt, "keep_policy")
     for mode in ("verify_completion", "complete_subtask"):
         assert not reusable_press_receipt(scope, receipt, mode)
         assert reusable_press_receipt(

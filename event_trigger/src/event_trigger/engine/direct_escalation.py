@@ -66,7 +66,7 @@ def evidence(session):
     A later successful waypoint does not erase its failure. Eligibility never
     selects a mode or asserts that recovery is still needed at the current review.
     """
-    if session.owner != "system0" or int(session.task.take_action_cnt) == 0:
+    if session.owner != "policy" or int(session.task.take_action_cnt) == 0:
         return {}
     goal = _goal(session._condition_summary())
     barrier = max(
@@ -90,7 +90,7 @@ def evidence(session):
             or segment["end_step"] != previous
         ):
             break
-        if segment.get("source") == "SYSTEM0_POLICY":
+        if segment.get("source") == "POLICY_ACTION":
             # A reviewed policy prefix may only reveal the previous correction's
             # result. Motion alone neither proves recovery nor creates another
             # local correction. Keep scanning the same unresolved occurrence;

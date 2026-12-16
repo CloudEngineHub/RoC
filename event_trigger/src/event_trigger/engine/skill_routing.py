@@ -28,7 +28,7 @@ def stage_for(packet):
         ):
             return "handoff"
         return "direct"
-    if owner == "system0":
+    if owner == "policy":
         if packet.get("mixed_control"):
             return "grasp_mix"
         return "event_review"

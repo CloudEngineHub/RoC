@@ -1,6 +1,6 @@
 {
   "baseline": "event_trigger-1.4.115",
-  "baseline_snapshot_sha256": "ff966963c9572648f25daba5b0a088156c0ae9d41c4fba57f04ab5bcb6fc73fe",
+  "baseline_snapshot_sha256": "33d61b347c9a0281d3d28687f2f012cc8a9e64ea42b2308340b3f72b337f190f",
   "files": [
     {
       "path": "src/event_trigger/__init__.py",
@@ -12,7 +12,7 @@
     },
     {
       "path": "src/event_trigger/adapters/__init__.py",
-      "sha256": "90996fd345af09e1bd8df9df066ad7cd816139790e379e932d61d107522ced8e"
+      "sha256": "4e74fb2f46f9935df69f673039b565f0630e09a97f51bd94648cb676b185ea38"
     },
     {
       "path": "src/event_trigger/adapters/codex.py",
@@ -20,7 +20,7 @@
     },
     {
       "path": "src/event_trigger/adapters/policy.py",
-      "sha256": "9427e4e59d85a0f987ca439bdf27bb632fa2dab707cda32f03e206fb36dcf645"
+      "sha256": "9230707fadc87743ceec35584b332edc14bd991ed77d1e688fc5e0d6d3322e58"
     },
     {
       "path": "src/event_trigger/api.py",
@@ -28,11 +28,11 @@
     },
     {
       "path": "src/event_trigger/bindings.py",
-      "sha256": "2df7f19208d4f8f0b69f05280d69e69e7edebf21f3dcacdbf4f12f311b48152e"
+      "sha256": "a2477f1862ff855fb32d53a03c7c58dbd640ae9e33e9216c9a2dfe151ff2a76e"
     },
     {
       "path": "src/event_trigger/cli.py",
-      "sha256": "c60eabb29b4b9f7fab81243da821b74e9890b5126830c25f31ea716ecaac97fc"
+      "sha256": "387ec2ae1f735c88a68e7070f5abf7708a865b0ce89b921e44c15fbf7ed2b741"
     },
     {
       "path": "src/event_trigger/detail_rgb.py",
@@ -48,15 +48,15 @@
     },
     {
       "path": "src/event_trigger/engine/actor_observation.py",
-      "sha256": "ad4093f23ecb78f44f03645dfa263c731e96332e1cdac9d9e06534e05b1f9c78"
+      "sha256": "811f85c6d0c5bc54a53c76251f1b346c473b19b30bb178f869eb5548dbe72f5b"
     },
     {
       "path": "src/event_trigger/engine/approach_phase.py",
-      "sha256": "b6c08e09e658e65c1c9abdf5a10c07bc3d59db0392b535b88263a4069612c866"
+      "sha256": "a026f049d554c45f3aab15071d8380bb70ae8b30651aec60d2d74be9d01e62e7"
     },
     {
       "path": "src/event_trigger/engine/camera_input.py",
-      "sha256": "ddec1c2f3a110c72f883a67049ee0f055bd683b558238164c68442d34888af77"
+      "sha256": "71420d8991d97a78d751917126525a4bee5f4afe96a0562bf5284a75e14af873"
     },
     {
       "path": "src/event_trigger/engine/camera_tools.py",
@@ -68,11 +68,11 @@
     },
     {
       "path": "src/event_trigger/engine/candidate_review.py",
-      "sha256": "a1354add4fe07a4e81f34842c1a3171596d97da0cdfa55db55f5f419c58373ee"
+      "sha256": "c10413a03dd8e2f492918f83c5f6da6fbf4f3b655e6b6506c941244af9a56999"
     },
     {
       "path": "src/event_trigger/engine/causal_history.py",
-      "sha256": "5872d7b8caafb63ffa27b1948e7ba42bd04bf2b255b6062195d5abea84382d52"
+      "sha256": "b110b401d6710f3d4303eeceddcf543262cb66a2824557ea6d8139652881cefa"
     },
     {
       "path": "src/event_trigger/engine/closing_phase.py",
@@ -80,23 +80,23 @@
     },
     {
       "path": "src/event_trigger/engine/combined_session.py",
-      "sha256": "9a58858b8d34ccd68bec0df5ecda242da787de503f8ce04ef53a01e5fc83f5cf"
+      "sha256": "8a2b6b5818fd78216b245442045386cd292efcf7e17454ce9a2724cdbac032d3"
     },
     {
       "path": "src/event_trigger/engine/contact_events.py",
-      "sha256": "2dda32357fd5c314ab54bbcdf6f537565b2faf8ef1d618c0f348cb9dc5485d21"
+      "sha256": "a42b4e812a9b08be3012532ab3bff52227b676860a6113caed56f9466c173376"
     },
     {
       "path": "src/event_trigger/engine/direct_escalation.py",
-      "sha256": "cdae7ae376728077b8291d6dda521231b6697d7045f98b72d7d75ce9a70b0de7"
+      "sha256": "48e58138094a8c106bcff9e7fb39b6990eb116b62902e67ec2bbdbcc800d8dd3"
     },
     {
       "path": "src/event_trigger/engine/direct_executor.py",
-      "sha256": "a883ddf196a3b249636ac20112d7169c7c2e725ea4fdb11123abc6cf07721d1e"
+      "sha256": "63ae550d0d4f6e030bd26b232668402699899d4390ea07b388d64efd2fc08c51"
     },
     {
       "path": "src/event_trigger/engine/direct_input.py",
-      "sha256": "964c659045b427d4b3e48043bc5f938e41d52bee0d7ec14f6f35c3e5c9779a2c"
+      "sha256": "ac932bfd1f86d75dbc8cfaae8d3be48e87aa7d5925d3ce837fd76483bcd84aab"
     },
     {
       "path": "src/event_trigger/engine/direct_release.py",
@@ -112,27 +112,27 @@
     },
     {
       "path": "src/event_trigger/engine/episode_tools.py",
-      "sha256": "99d62c70e07953ad9db5351dcfd6e399234b2bfb0b5bbc744c12c979fb9fc404"
+      "sha256": "eba644f47d3fa4eb13ddeef5a122fafaeea90d0f51aa12afd7dd72337ace6dfe"
     },
     {
       "path": "src/event_trigger/engine/event_session.py",
-      "sha256": "f3cf20883785d165f3e495b45b3e35e836ab5df2656cbf9d944d4e256781a43e"
+      "sha256": "8545f81eae4f8cdb5fb331c78158cfd677d53a8f03af3ae5e4349b2b9ea82346"
     },
     {
       "path": "src/event_trigger/engine/event_supervisor.py",
-      "sha256": "fef99e5921e9a587c3506b14b42dfe352238ad8f3494f3662c5a4ac9c7cab144"
+      "sha256": "a37b90da8331b26da9b4af613d0b23e51f7157bb4642a90f0c999b579c7b8d3e"
     },
     {
       "path": "src/event_trigger/engine/first_command_input.py",
-      "sha256": "a2fe87b64429f279ec8eef44e443892bef91239df9f58dd9b26c53f176b93db3"
+      "sha256": "0aa5bda82a70cad5da946ba9aad94fb5f519a8cc2eb55a291415d04113524557"
     },
     {
       "path": "src/event_trigger/engine/grasp_mix.py",
-      "sha256": "ed2bb821bc3c9dc173cff612712c7e0ffca6025f45ef5bbb134c0d918f1b7fd5"
+      "sha256": "fe988c0f4d00d430c78186f74b792621545fee1919108e1ab6a2cb5d66a746c8"
     },
     {
       "path": "src/event_trigger/engine/hybrid_session.py",
-      "sha256": "30ee22febc15c042b4565b6b1621174404710f8a800f82196661e1bced18f1dc"
+      "sha256": "be242f971bbac438e96f5b26def026a0153516c6ff5643e1e59c8fb0627a3ba4"
     },
     {
       "path": "src/event_trigger/engine/interaction_geometry.py",
@@ -144,19 +144,19 @@
     },
     {
       "path": "src/event_trigger/engine/prefix_events.py",
-      "sha256": "68cac2c768b88143e5b2f6383f3c747d682f846d5186561eb2fd268a9b70248a"
+      "sha256": "03c68bc2ea203e67ddaa84cf3446df8283dd78619067ccbad4a50e4d32803550"
     },
     {
       "path": "src/event_trigger/engine/press_continuation.py",
-      "sha256": "5bd983f9636322725a7cb40ca11f924ca742a16c58cf3b3d8ab269512a25e887"
+      "sha256": "ee977687badd010c3bac0e65b6db02144cc3ee753f46a0d17aa8de349990172a"
     },
     {
       "path": "src/event_trigger/engine/press_cycles.py",
-      "sha256": "8dbb946d56c2667f33d8f51668568f897a1bc148d5732fda45e17b508711ef6b"
+      "sha256": "a57a42719c5d1d949f34271ea099d57a656fad611ef43188da487aa9dfb7b86a"
     },
     {
       "path": "src/event_trigger/engine/press_evidence.py",
-      "sha256": "1055b3be2cd639be3b2ac397a66b078f6f2aceff9d9de0204d8144278dbfb52c"
+      "sha256": "6e88d86e315721f86e618114cb31f54eb48430062d9ce68fc6bce895d27dab4c"
     },
     {
       "path": "src/event_trigger/engine/press_intent.py",
@@ -164,43 +164,43 @@
     },
     {
       "path": "src/event_trigger/engine/press_lowpoint.py",
-      "sha256": "2ba61381d0cc15c55ff3365c7924be1be46490519e4bc6cefd0491d3284b2540"
+      "sha256": "270a4b541123165973b44f80a988ebbbe871bcc55935dcbbdd7bb0be34641934"
     },
     {
       "path": "src/event_trigger/engine/press_policy_continuation.py",
-      "sha256": "d5ee2596357e4b97db45135dbce1de6cfacdc3f21cb355b1aa0f8fdee1eae8c0"
+      "sha256": "4855fae3a6a8a56a56fafb29c4f861550391ac5490ff848d82ae20e341491bce"
     },
     {
       "path": "src/event_trigger/engine/press_policy_trust.py",
-      "sha256": "b800d08fc016c97699cd3bde761068b422afa1de84d34155a4714a44ae9f4ad1"
+      "sha256": "e705fc770bfce4be621ae8b935b152148ec2ce108b33187b2c8cd27836cc5fc7"
     },
     {
       "path": "src/event_trigger/engine/press_recovery.py",
-      "sha256": "d4c15c2c98b2e8f807be9e95de3fbb8b2ea0e18839a212f74ac7d80a237bb336"
+      "sha256": "46f35f852ddd03ff941e2683ed5c64d12b705de2fa5cbf451a31d57c01f5dc1a"
     },
     {
       "path": "src/event_trigger/engine/press_reference.py",
-      "sha256": "7d543ce209b7dd9b498bf593e74f76c28246400c4d51fda0c79e77abbfc81167"
+      "sha256": "e802efdb0475589c304a104e581feca8cc68901d04bcec89238a03701173fcd7"
     },
     {
       "path": "src/event_trigger/engine/press_routine.py",
-      "sha256": "bf7841c97a5d19a261cc4e06888f3d0a9c18b535469e1657245ededeb076071e"
+      "sha256": "4bebe809502d605ba8fb2c54d815424503c3b2dd2bb6272a67b2fcb38dbe5eb3"
     },
     {
       "path": "src/event_trigger/engine/press_stroke.py",
-      "sha256": "a9a4e88d45eecad2debc110f80a83835e04ea2691aace4ed433a0ed62171e53d"
+      "sha256": "0e62c5dad1077d374ba3ca7f2db88e103a83509df35326fc3095021485b410d8"
     },
     {
       "path": "src/event_trigger/engine/press_transaction.py",
-      "sha256": "cc512271372e4b4571fd21806a193dff895f3b186324811b9d1c91f1dead0e7b"
+      "sha256": "b8984581ae6777f6d285ea9d1d6318255c60d20d870021e2177ffe8dd2714f63"
     },
     {
       "path": "src/event_trigger/engine/progress_coalescing.py",
-      "sha256": "ec39dc0cdc7f2807aa38acf89254d0f3c1e722be1c07916685b5ca52dbf5a973"
+      "sha256": "495bddb00ad80f06642f7d7da819bab92767cc549f404cd5ff2c5fedab151e33"
     },
     {
       "path": "src/event_trigger/engine/progress_reference.py",
-      "sha256": "d1f8bbfb732b17be5507abc650d9eb8a15fe3fde83bf208ba33d9496107fd423"
+      "sha256": "e949ef6a9297d131582b934e866a5236ef24e40ebaba38a13a979b47b782b2b2"
     },
     {
       "path": "src/event_trigger/engine/release_cue.py",
@@ -208,11 +208,11 @@
     },
     {
       "path": "src/event_trigger/engine/release_phase.py",
-      "sha256": "049f4a3563d092fa6b6a34acf90611147ec3b2d2f88891b1d079cf0ab6ae03c6"
+      "sha256": "42e582df54ac95b3129378769d45c3190006559a428a2e911cdf1f56c011f168"
     },
     {
       "path": "src/event_trigger/engine/release_review.py",
-      "sha256": "fac310bf5a99918ad8fe053390dc67adff9c56fc8aea64ab393af0074295fe4a"
+      "sha256": "b7211ee7a01624ec1eeacdedd87c93ced997dedcdcc874867f5c29dd9859c208"
     },
     {
       "path": "src/event_trigger/engine/rgb_edge.py",
@@ -224,7 +224,7 @@
     },
     {
       "path": "src/event_trigger/engine/skill_routing.py",
-      "sha256": "f8929bca88802e0c1e969b15daf6eb3bbc0c99ed19e4a80aeb004f808ea14ad7"
+      "sha256": "ff63bccb9eb06236d3159d42c4aa754f7bffe71fe61ad8c079dbea13a7c6be1e"
     },
     {
       "path": "src/event_trigger/engine/stage_journal.py",
@@ -232,11 +232,11 @@
     },
     {
       "path": "src/event_trigger/engine/subtask_transactions.py",
-      "sha256": "22020d8209a7dd63a2443049098f29aea674d823d004fcd5fffb4a365262f89a"
+      "sha256": "4537efeb15a061e962779b544649523c3a20219141363eb9d2a084cde348020f"
     },
     {
       "path": "src/event_trigger/engine/successor_transactions.py",
-      "sha256": "5377b534125f2601eb0a4e981b4fffbdc1dc801ee62e54eeda4052ff3727074f"
+      "sha256": "a719242fdf4769343fab892e65f001503ed2b1b3cd969c7c620dc5e33519c5dc"
     },
     {
       "path": "src/event_trigger/engine/tool_contact_reference.py",
@@ -248,7 +248,7 @@
     },
     {
       "path": "src/event_trigger/engine/unified_tools.py",
-      "sha256": "1dc154d9008d24053f5d07cdd1e9413892d61bb51ed11dc6c40434f0c45e01c3"
+      "sha256": "f5e675132ab435647699f1b271330528e1535f4798c9096cd5faab390e37e415"
     },
     {
       "path": "src/event_trigger/evaluation/__init__.py",
@@ -292,11 +292,11 @@
     },
     {
       "path": "src/event_trigger/interaction_intent.py",
-      "sha256": "1367d0b9b7f7725e2d69058685439bd802520e0df41fb019b1b9715398e9bdff"
+      "sha256": "8581a5abee8c00dbef46d418e592d647d532a775ea9017ee8b5d023b39a7eb29"
     },
     {
       "path": "src/event_trigger/interfaces.py",
-      "sha256": "fad6b6f3a9ebd5c461c5da72a2f5e890ed398468f65f832a32ff24a927b6e21a"
+      "sha256": "89211f3e18e9338f87cb1346b16f31b61dbbd9c7ce7f3c394c91234d60321515"
     },
     {
       "path": "src/event_trigger/launcher/__init__.py",
@@ -344,7 +344,7 @@
     },
     {
       "path": "src/event_trigger/launcher/correction_context.py",
-      "sha256": "b428c32f97393eabde211a6b5d181e00ec03fc2fe219ecd2700bd7e650cdbcc4"
+      "sha256": "9e78bec1a29a67f78d0a2ea46f622e57e7e9f9e0017f5b4f281e8a9f0499f316"
     },
     {
       "path": "src/event_trigger/launcher/delegate_helper.py",
@@ -360,7 +360,7 @@
     },
     {
       "path": "src/event_trigger/launcher/delegation.py",
-      "sha256": "cb366fdc5dd369667f982179fd9e066fdedfdd54c28872019f5c715cbfbf42e8"
+      "sha256": "5c0c3ac84a6da46d7941306d50150314432d28c75a71637a363b61c330bf69a5"
     },
     {
       "path": "src/event_trigger/launcher/delivery_audit.py",
@@ -376,7 +376,7 @@
     },
     {
       "path": "src/event_trigger/launcher/evidence_api.py",
-      "sha256": "24405236499ecfb8b364f0c2347b362695a0198e9c2020884f3a5bf665ae8cc6"
+      "sha256": "75d2db39e564c34cee5e7fb7f92bb2a04e34fde30878310768e3fc9c76581c99"
     },
     {
       "path": "src/event_trigger/launcher/evidence_recovery.py",
@@ -384,7 +384,7 @@
     },
     {
       "path": "src/event_trigger/launcher/execution_segment_view.py",
-      "sha256": "e166b147a200758442f16abf2340453a42e68e647a173b6d6c62ba1aaa90c24c"
+      "sha256": "aa14ddd8f1d7456cd6f7eec093f4f1a05b33bc3d7def4955363cb5413623cbf5"
     },
     {
       "path": "src/event_trigger/launcher/history_access.py",
@@ -412,7 +412,7 @@
     },
     {
       "path": "src/event_trigger/launcher/local_host.py",
-      "sha256": "b56004ce26b87079b2e12731441642480da21aae38e6e79ea7a0016c7f15c837"
+      "sha256": "968db59366d2e3925e2b6401923582b59ba9753f5a7ec4f235f7614848d674f0"
     },
     {
       "path": "src/event_trigger/launcher/local_host_entry.py",
@@ -436,7 +436,7 @@
     },
     {
       "path": "src/event_trigger/launcher/presentation.py",
-      "sha256": "1b7e6121ab236e9d9cf8aaf695a2def5a3b3da7676a55862bacdb9850a355ab2"
+      "sha256": "0f58e3bb63020b5f4aa27fcfb542e50952e4d38971bb23e35c8340fee1016622"
     },
     {
       "path": "src/event_trigger/launcher/provider_recovery.py",
@@ -456,7 +456,7 @@
     },
     {
       "path": "src/event_trigger/launcher/review_fields.py",
-      "sha256": "66368ca017bfae3829306ffd5891c68de9a2d14d7dfd68122aab34fa528927fb"
+      "sha256": "cc8ad2024acf718e534eb85203c25a85f3135d169e0d98ea5808d7f3af38c44b"
     },
     {
       "path": "src/event_trigger/launcher/robot_reference.py",
@@ -496,7 +496,7 @@
     },
     {
       "path": "src/event_trigger/model_lifecycle.py",
-      "sha256": "f8d8587ef2fd63cf4dd845b11b651da5edfcc888c2a1d2679264168097499ea8"
+      "sha256": "bc1d959a53566fd7e6ef685e8e3ff73480d4ce8b492b7e39d5a5ada62cf0bf7b"
     },
     {
       "path": "src/event_trigger/observation_cache.py",
@@ -536,7 +536,7 @@
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/robodojo_server/gate_assessment.py",
-      "sha256": "1d2400059b598d3e68965820f608f2672cf29427008ed6a9afd8e27278ee2143"
+      "sha256": "66cd34c380b5a0cae99145987a217c8d9ca5a5d82a50092141c051105b3f576e"
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/robodojo_server/gpt_only_client.py",
@@ -560,11 +560,11 @@
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/compact_assessment.py",
-      "sha256": "0fad885cd0fddd4a6435ee6acec4bdeb160f09206758c0ae62aa7692cb90acda"
+      "sha256": "708d3619b97b943994dfbd14e8436ff1b96ca846b91da015a99e77db3f4083b2"
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/decision_contract.py",
-      "sha256": "d655b1c77c976a262d78191590293d2409e5b45dd330aa4f6cdbf6843dc983a3"
+      "sha256": "efb5731702f81dff541948fd78d6a3e1c7d9f9a2680726540d114fa2c4d5a9cb"
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/decision_json.py",
@@ -584,7 +584,7 @@
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/evidence_delivery.py",
-      "sha256": "e35223ba805dbb7d979e2d76d8c083825b19736a041e71ba873b8b53be2511e7"
+      "sha256": "663e1d839eafe6b6603397d99b0180919cb75fed2adcd210f2654ccce1e46ca2"
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/evidence_streams.py",
@@ -600,7 +600,7 @@
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/history_context.py",
-      "sha256": "6e37ae1b30003476ce831ce9c0b26cc710119636233f66e9977b1858c3f9bd61"
+      "sha256": "c106077436fb0f12f87213f02433e914149d863d8cbebec08c5db013630f8d58"
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/image_preview.py",
@@ -608,11 +608,11 @@
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/instruction_delivery.py",
-      "sha256": "af038da71b6ec45fb452c8b8863acfb5e8b9579785236d67b9334be8b1ef74f5"
+      "sha256": "2a977c82fffabe16a9b9cde4d2b8bb12c1513d48e5079c714e2402422066c9ab"
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/interaction_images.py",
-      "sha256": "0eb9cba6c1c71a9ff0c82911b4f6502a16f990bd02abc1dfc176cc93fd9c0dfe"
+      "sha256": "e6a7d66da85cf1711bf4b0727eb6d69f2e777d1fb7858ba5357e9a17826f9787"
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/model_transport.py",
@@ -628,11 +628,11 @@
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/run.py",
-      "sha256": "f77de425337b4ab5fcb9b18b27e373a54cc3ac903d78f4ec4ab6c9c4e6f9092a"
+      "sha256": "a473d33d711bf09d86fa315984c18c06e2fe218f2da17b15705094da9a543e1f"
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/stage_context.py",
-      "sha256": "5f2db6e91a2a94b1ad00a089e3d68c1458b0e6dcda5353daffa8f7a0a364f37d"
+      "sha256": "e18962d47aa116212de126d653a89a19f593e44e678ecf5c3267cee8c7abc842"
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/tool_view_proof.py",
@@ -644,7 +644,7 @@
     },
     {
       "path": "src/event_trigger/policy_agent/robodojo/skill/working_memory.py",
-      "sha256": "6b0365eab29bb7388ac40ad392e9f52bde0f18ef95d0e61543da6cee27ddde34"
+      "sha256": "fce46e2cc6b2a1d1b621f74f15062dba9295b3e5bb3b7c9cf98e566b1da2906d"
     },
     {
       "path": "src/event_trigger/policy_agent/robot_control/__init__.py",
@@ -664,7 +664,7 @@
     },
     {
       "path": "src/event_trigger/press_guidance.py",
-      "sha256": "66089e9f706ab94e69da1909d103bd5cae3849b463ab79f6a7e346822737fd56"
+      "sha256": "ede478d76146c66ba8a95f37b15a4eccb6c41e22b5fbb660148c07683bd49513"
     },
     {
       "path": "src/event_trigger/render_device.py",
@@ -672,7 +672,7 @@
     },
     {
       "path": "src/event_trigger/reporting.py",
-      "sha256": "671958f26e557d620c6043afbd27ca9024afe3e7cb9dd88cba126b542511bb88"
+      "sha256": "121239b11db6265852453bd84cd2fbef33dfe5edcbc0421259c0bb792e84d4f3"
     },
     {
       "path": "src/event_trigger/rgb_cameras.py",
@@ -692,19 +692,19 @@
     },
     {
       "path": "src/event_trigger/validation.py",
-      "sha256": "21c271f1a3ab083d06c25a3be49046ddde156073d1af4a01e5c2182b07ab1ea6"
+      "sha256": "f54d8822a072b40c1c6d1936fb7d2e4c5b361677d5a8698bd628c35ad7612f71"
     },
     {
       "path": "src/event_trigger/video_presentation.py",
-      "sha256": "74ed2a8b33d41babd6283f7d8bf5c790684917a154d96de73d67d49707d043ee"
+      "sha256": "77880098ae3d29c2d258cf4fd30e22dcc8379d50086c7d62b9631ec2e5a3645b"
     },
     {
       "path": "src/event_trigger/video_render.py",
-      "sha256": "a92b2e34834470e20b748d66038245f928db5fea3fb8d5db8e17b7c8728d6b84"
+      "sha256": "f2eee449f6ac37e7c2b3ea6a64afa67904cfd7beb92b8d4db6399646c73ff67a"
     },
     {
       "path": "skills/hybrid-policy/SKILL.md",
-      "sha256": "d76f707f7964511cf832a50fda874f9a4bb4ba8850c5cf83520533a32571cfed"
+      "sha256": "1aff0cba31cda07da47f4f15d7f12961168ae425e56c9aa95aaf722fb9b14a2d"
     },
     {
       "path": "skills/hybrid-policy/context/eef_control.md",
@@ -724,11 +724,11 @@
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-direct-control/SKILL.md",
-      "sha256": "4a850f6425affe7b6c22cf4895bfa3ce6645f9a298e6d5fdc6addffc2d4268e2"
+      "sha256": "d9c63044182a2f822b2c1a6f39b666fcc3fd4495d97b3702e0ff0083da967ab6"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-direct-control/references/control/SKILL.md",
-      "sha256": "0b73633042f85b74827b01a86ee292afc00632d78d799817b2d0b57e62adbee2"
+      "sha256": "ad93d5074a4129721eba37372cd2693d87d8f2fe9b39fedeff508f1a9fdf8e5e"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-direct-control/references/control/context/eef_control.md",
@@ -744,31 +744,31 @@
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-event-review/SKILL.md",
-      "sha256": "37b05f1c49bf79b18a9bde29476905484d81a30f446088eab84fefa731d4ca15"
+      "sha256": "da19ef7bc6e2aea3d243b4b5cbccdcec02a5512245747b301b516030a3f4e338"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-event-review/initial-goal.md",
-      "sha256": "9d25d9a4c5f87fb37aa7ae76332ea714647c21a432f7cb1433d4b467a647c0a2"
+      "sha256": "c5131df2145df233e7e98f550d882f6146e75751d487d11c5cec2f1b954ba5bf"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-grasp-mix/SKILL.md",
-      "sha256": "75cb9a5819eaf42f0efc88eec3d6c51623193ed42bc64da4ca6afe18cecd25c4"
+      "sha256": "b2a61a731c1ef03505b4952253ad7d2a5bd2a3e6a6ba0c18253d2ebc994beddc"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-grasp-mix/gate.md",
-      "sha256": "f570a6fac3805aa7c0a4cc8b4818e6e4e13727ef1a4692e36793853b18e59f60"
+      "sha256": "0543b8c162fc68a042cac3819871579b36a5c5aab0d3ebf94df28342e0979a96"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-hybrid-router/SKILL.md",
-      "sha256": "3057acf45eedc64f0429a99cb2a5847194dd9771a95f79eb2f1afea37120c586"
+      "sha256": "406e58a8591ac4c258f2ad21db51760c079ceb8013f83dd1913863f6b6071da0"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-hybrid-router/references/input-contract.md",
-      "sha256": "9a5c78beb3ad3cd6b5df77fc11baefcea0724c95c013d1d5576a5d821ec226c2"
+      "sha256": "5cc230c9eac7d872b4a803ddb93a5330677a8d99d9752bb2591cee79d99fc068"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-hybrid-router/references/input-fields.md",
-      "sha256": "637642994bba0a08687db6c7c21b0a24852d0e2d388829aa16f00ab6490fe3a6"
+      "sha256": "ebd7b7b6c699a4ade10909ecff9c8bf6711495a339be7c8e5e7e45e7b9efe38d"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-hybrid-router/references/loading-fields.md",
@@ -776,11 +776,11 @@
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-hybrid-router/references/loading-interface.md",
-      "sha256": "a965715d0b05d4c78101fa5d57fec246f4f0125cef7f55e13e70444436515ca1"
+      "sha256": "5b7b559ed2ffc61f334ed7fbf3501fe04258f6688832940538ec567c5c8055db"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-hybrid-router/scripts/pack_observation.py",
-      "sha256": "469a0fd6d55361ea25ec8890f2bdd562b673bdd629ed033776f2d6753e5475fc"
+      "sha256": "63995e08d882c86c4153deb9d05a58591f72d28ba877753a0a9eb3726c63acbf"
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-subtask-handoff/SKILL.md",
@@ -788,7 +788,7 @@
     },
     {
       "path": "skills/hybrid-policy/context/skills/robot-subtask-handoff/handoff-fields.md",
-      "sha256": "b3fbcb6c777961ac012f6597e72c494688feced63313f8583dee4802b790db98"
+      "sha256": "1c1bd282dda637f3599e4d1fe9e2e59d6895dce898f7494b41ef01ca747298b4"
     },
     {
       "path": "skills/hybrid-policy/context/teacher_context.md",

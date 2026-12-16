@@ -22,7 +22,7 @@ spec=importlib.util.spec_from_file_location('synthetic_support', PROJECT_ROOT/'t
 support=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(support)
 def model(arguments):
-    return support.System0Double()
+    return support.PolicyDouble()
 def environment(root, output, seed, task_name, **options):
     value=support.EnvironmentDouble()
     value.task.step_lim=4
@@ -36,7 +36,7 @@ def environment(root, output, seed, task_name, **options):
     (resources / "progress.stub").write_text("explicit synthetic interface fixture")
     config = dict(
         python_paths=[str(tmp_path)],
-        system0=dict(
+        policy=dict(
             factory="synthetic_provider:model",
             options=dict(
                 run_dir=str(resources),
@@ -45,8 +45,8 @@ def environment(root, output, seed, task_name, **options):
                 progress_stride=1,
             ),
         ),
-        system05=dict(
-            factory="event_trigger.bindings:attached_system05",
+        monitor=dict(
+            factory="event_trigger.bindings:attached_monitor",
             options={},
             language_generation="etg_first",
         ),
@@ -168,7 +168,7 @@ def environment(root, output, seed, task_name, **options):
             assert (
                 result["native_success"] is False
             )  # This is no native task success claim.
-            assert result["executed_steps_by_source"]["SYSTEM0_POLICY"] == 4
+            assert result["executed_steps_by_source"]["POLICY_ACTION"] == 4
             present(run, dict(finished=True, result=result))
             receipt = json.loads(
                 (

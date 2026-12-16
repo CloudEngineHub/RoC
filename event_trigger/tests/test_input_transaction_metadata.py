@@ -24,9 +24,9 @@ def raw_packet():
         owner="gpt",
         semantic_version=4,
         memory_version=11,
-        control_phase="COMPLETED_STAGE_AWAITING_System05_SUCCESSOR_APPROVAL",
+        control_phase="COMPLETED_STAGE_AWAITING_MONITOR_SUCCESSOR_APPROVAL",
         allowed_decisions=["handoff", "retry_successor", "stop"],
-        system05=dict(
+        monitor=dict(
             current_subtask=PRESS,
             approved_completed_subtasks=list(PAST),
             instance_id="s4_idx3",
@@ -43,7 +43,7 @@ def raw_packet():
             transition_count=0,
         ),
         supervisor_history_path="/synthetic/supervisor_history.json",
-        system0_proposal=dict(proposal_id="unavailable-during-direct-ownership"),
+        policy_proposal=dict(proposal_id="unavailable-during-direct-ownership"),
         model_only_diagnostics=dict(token_probabilities=[0.3, 0.7]),
     )
 
@@ -67,7 +67,7 @@ class InputTransactionMetadataTests(unittest.TestCase):
                 raw = raw_packet()
                 completed = PAST + [PRESS]
                 proposal = dict(
-                    proposal_id="system05-successor-review2",
+                    proposal_id="monitor-successor-review2",
                     from_committed_idx=3,
                     to_committed_idx=4,
                     from_subtask=PRESS,
@@ -106,10 +106,10 @@ class InputTransactionMetadataTests(unittest.TestCase):
                 self.assertEqual(
                     projected["proposal"]["memory_version"], actor["memory_version"]
                 )
-                self.assertEqual(actor["system05"]["approved_completed_subtasks"], PAST)
+                self.assertEqual(actor["monitor"]["approved_completed_subtasks"], PAST)
                 self.assertNotIn("completion_diagnostics", projected)
                 self.assertNotIn("model_only_diagnostics", actor)
-                self.assertNotIn("system0_proposal", actor)
+                self.assertNotIn("policy_proposal", actor)
                 # The subsequent direct projector must leave successor review available.
                 self.assertEqual(direct_packet(actor), actor)
                 self.assertEqual(raw, before)
@@ -117,7 +117,7 @@ class InputTransactionMetadataTests(unittest.TestCase):
                 self.assertEqual(raw, before)
                 self.assertEqual(projected["completed"], completed)
 
-    def test_direct_projection_retains_integer_versions_and_memory_without_system0_candidates(
+    def test_direct_projection_retains_integer_versions_and_memory_without_policy_candidates(
         self,
     ):
         raw = raw_packet()
@@ -138,17 +138,17 @@ class InputTransactionMetadataTests(unittest.TestCase):
                 self.assertIs(type(direct["semantic_version"]), int)
                 self.assertIs(type(direct["memory_version"]), int)
                 self.assertEqual(
-                    direct["system05"]["approved_completed_subtasks"], PAST
+                    direct["monitor"]["approved_completed_subtasks"], PAST
                 )
-                self.assertEqual(direct["system05"]["instance_id"], "s4_idx3")
-                self.assertEqual(direct["system05"]["committed_idx"], 3)
+                self.assertEqual(direct["monitor"]["instance_id"], "s4_idx3")
+                self.assertEqual(direct["monitor"]["committed_idx"], 3)
                 self.assertEqual(direct["instruction"], raw["instruction"])
                 self.assertEqual(direct["images"], raw["images"])
-                self.assertNotIn("system0_proposal", direct)
+                self.assertNotIn("policy_proposal", direct)
                 self.assertNotIn("successor_after_completion", direct)
                 self.assertNotIn("model_only_diagnostics", direct)
-                self.assertNotIn("model_only_diagnostics", direct["system05"])
-                direct["system05"]["approved_completed_subtasks"].append(
+                self.assertNotIn("model_only_diagnostics", direct["monitor"])
+                direct["monitor"]["approved_completed_subtasks"].append(
                     "Actor-local note"
                 )
                 self.assertEqual(raw, before)

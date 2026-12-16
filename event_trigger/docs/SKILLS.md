@@ -8,7 +8,7 @@ The host selects the review phase from the current controller, interaction, and 
 | Current inputs and complete episode history | [`input-contract.md`](../skills/hybrid-policy/context/skills/robot-hybrid-router/references/input-contract.md) |
 | Initial goal, semantic or progress review | [`SKILL.md`](../skills/hybrid-policy/context/skills/robot-event-review/SKILL.md) |
 | Acquire, release or reviewed press window | [`SKILL.md`](../skills/hybrid-policy/context/skills/robot-grasp-mix/SKILL.md) |
-| Outcome/intent gate during System0 review | [`gate.md`](../skills/hybrid-policy/context/skills/robot-grasp-mix/gate.md) |
+| Outcome/intent gate during policy review | [`gate.md`](../skills/hybrid-policy/context/skills/robot-grasp-mix/gate.md) |
 | Exclusive direct recovery | [`SKILL.md`](../skills/hybrid-policy/context/skills/robot-direct-control/references/control/SKILL.md) |
 | Completion, exact joint return, successor approval | [`SKILL.md`](../skills/hybrid-policy/context/skills/robot-subtask-handoff/SKILL.md) |
 

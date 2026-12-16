@@ -100,7 +100,7 @@ def test_trust_commits_same_label_once_with_no_motion_or_success_fact(
     assert s._condition_summary()["instance_id"] != active["instance_id"]
     assert s._condition_summary()["current_subtask"] == active["current_subtask"]
     assert s._press_profile["outcome_verified"] is False
-    assert s.owner == "system0" and s.takeover is None and not s.finished
+    assert s.owner == "policy" and s.takeover is None and not s.finished
     assert not s.model.conditioner.successor_calls
     assert s.transition_acceptances[-1]["status"] == "committed"
     assert s._policy_trust_response is None

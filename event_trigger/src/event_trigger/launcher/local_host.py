@@ -106,7 +106,7 @@ def main(argv=None):
 
     if not getattr(adapter, "_composition_installed", False):
         adapter = inspect_composition()
-    options = config["system0"]["options"]
+    options = config["policy"]["options"]
     adapter.DEFAULT_RUN_DIR = Path(options["run_dir"])
     adapter.DEFAULT_CHECKPOINT = Path(options["checkpoint_path"])
     adapter.DEFAULT_PROGRESS_CONFIG = Path(options["progress_run_config"])

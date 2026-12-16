@@ -280,7 +280,7 @@ class CodexPolicy:
         self.operation_specs = tool_specs(self.method)
         self.decision_turns = any(
             (
-                "keep_system0"
+                "keep_policy"
                 in spec.get("inputSchema", {})
                 .get("properties", {})
                 .get("response", {})

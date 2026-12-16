@@ -21,9 +21,9 @@ MOTION_FIELDS = frozenset(
 
 def motion_verdict_allowed(packet, mode, fields):
     return (
-        packet.get("owner") == "system0"
+        packet.get("owner") == "policy"
         and current_stage(packet)
-        and mode in ("approve", "keep_system0")
+        and mode in ("approve", "keep_policy")
         and offered(packet, mode, fields)
         and set(fields) <= MOTION_FIELDS
     )
@@ -54,7 +54,7 @@ def grasp_handback_form(packet, branch):
     if (
         not branch
         or not current_stage(packet)
-        or packet.get("owner") != "system0"
+        or packet.get("owner") != "policy"
         or set(goals.values()) != {"acquire"}
         or mixed.get("entry_step_id") is None
         or packet["step_id"] <= mixed["entry_step_id"]
@@ -96,7 +96,7 @@ def bind_grasp_handback(packet, decision):
 
 
 def current_stage(packet):
-    stage = (packet.get("system05") or {}).get("current_subtask")
+    stage = (packet.get("monitor") or {}).get("current_subtask")
     return stage if isinstance(stage, str) and stage.strip() else None
 
 
@@ -150,7 +150,7 @@ def offered(packet, mode, properties):
             if not low.get("after_motion_successor_id"):
                 return False
         return bool(
-            packet.get("owner") == "system0"
+            packet.get("owner") == "policy"
             and low
             and deepen
             and "interaction_outcome" not in properties
@@ -159,7 +159,7 @@ def offered(packet, mode, properties):
 
     return (
         mode == "approve"
-        or mode == "keep_system0"
+        or mode == "keep_policy"
         and (not packet.get("mixed_control") or routine_press(packet))
     ) and not any(
         key in properties for key in ("interaction_outcome", "after_press_successor")

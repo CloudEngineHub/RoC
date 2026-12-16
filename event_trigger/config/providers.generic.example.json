@@ -2,14 +2,14 @@
   "python_paths": [
     "/external/providers"
   ],
-  "system0": {
-    "factory": "my_provider:create_system0",
+  "policy": {
+    "factory": "my_provider:create_policy",
     "options": {
       "progress_stride": 1
     }
   },
-  "system05": {
-    "factory": "event_trigger.bindings:attached_system05",
+  "monitor": {
+    "factory": "event_trigger.bindings:attached_monitor",
     "options": {},
     "language_generation": "etg_first"
   },

@@ -140,15 +140,15 @@ class SuccessorCorrectionTests(unittest.TestCase):
             self.assertEqual(len(session.successor_corrections), 1)
 
     def test_correct_then_complete_and_accept_next_real_successor_for_both_owners(self):
-        for owner in ("system0", "gpt"):
+        for owner in ("policy", "gpt"):
             with self.subTest(owner=owner), transaction() as (session, tools):
-                if owner == "system0":
-                    session.owner, session.takeover = "system0", None
+                if owner == "policy":
+                    session.owner, session.takeover = "policy", None
                     tools._packet(
                         dict(
                             result=None,
                             packet=session.publish(
-                                "System0 completed the current stage"
+                                "Policy completed the current stage"
                             ),
                         )
                     )
@@ -176,7 +176,7 @@ class SuccessorCorrectionTests(unittest.TestCase):
                 self.assertEqual(active["approved_completed_subtasks"], memory)
                 self.assertNotIn(CORRECTED, memory)
                 self.assertEqual(session.memory_version, 2)
-                self.assertEqual(session.owner, "system0")
+                self.assertEqual(session.owner, "policy")
                 self.assertIsNone(session.takeover)
                 self.assertIsNone(session.awaiting_successor)
                 self.assertIsNone(session.model.conditioner.pending_transition)
@@ -192,7 +192,7 @@ class SuccessorCorrectionTests(unittest.TestCase):
                     session.model.generated_conditions[-1].execution_history, memory
                 )
                 self.assertEqual(
-                    packet["system05"]["current_subtask_source"],
+                    packet["monitor"]["current_subtask_source"],
                     "gpt_semantic_correction",
                 )
                 record = json.loads(
@@ -237,7 +237,7 @@ class SuccessorCorrectionTests(unittest.TestCase):
                 self.assertEqual(
                     final["approved_completed_subtasks"], memory + [CORRECTED]
                 )
-                self.assertNotIn("current_subtask_source", tools.request["system05"])
+                self.assertNotIn("current_subtask_source", tools.request["monitor"])
                 self.assertEqual(session.model.inference_count, 3)
                 self.assertEqual(len(session.model.conditioner.successor_calls), 4)
 

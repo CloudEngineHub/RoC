@@ -17,7 +17,7 @@ class InteractionContinuityTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.s = session_double(self.temp.name, legacy_release_review=True)
         self.s.task.step_lim = 180
-        self.s._prepare_fresh_system0_proposal()
+        self.s._prepare_fresh_policy_proposal()
         for action in self.s.model.pending_actions:
             action[[6, 13]] = [1.0, 0.3]
         self.s._next_event = self.s._operation_event()
@@ -64,7 +64,7 @@ class InteractionContinuityTests(unittest.TestCase):
         before = s.task.take_action_cnt
         inference = s.model.inference_count
         memory = deepcopy(s._condition_summary())
-        response = mixed_response(s, "keep_system0", 6)
+        response = mixed_response(s, "keep_policy", 6)
         response.update(evidence=evidence(s), acquired_arms=["right"])
         s.run_mixed_keep(response)
         np.testing.assert_array_equal(s.task.actuator_calls[before:], original[:6])
@@ -83,7 +83,7 @@ class InteractionContinuityTests(unittest.TestCase):
         s.task.step_lim = 110
         self.capture(opening=False)
         before = s.task.take_action_cnt
-        response = mixed_response(s, "keep_system0", 4)
+        response = mixed_response(s, "keep_policy", 4)
         response.update(evidence=evidence(s), acquired_arms=["right"])
         reviews = len(s.reviews)
         reply = s.run_mixed_keep(response)
@@ -114,7 +114,7 @@ class InteractionContinuityTests(unittest.TestCase):
             if s.task.take_action_cnt >= 60
             else None
         )
-        response = mixed_response(s, "keep_system0", 4)
+        response = mixed_response(s, "keep_policy", 4)
         response.update(evidence=evidence(s), acquired_arms=["right"])
         before_reviews = len(s.reviews)
         reply = s.run_mixed_keep(response)
@@ -167,7 +167,7 @@ class InteractionContinuityTests(unittest.TestCase):
         self.assertEqual(s.task.take_action_cnt, before + 2)
         self.assertIn("right", s._acquired_grasp_arms)
         self.assertIsNotNone(reply["packet"]["mixed_control"])
-        self.assertEqual(s.owner, "system0")
+        self.assertEqual(s.owner, "policy")
 
     def test_combined_outcome_schema_has_strict_complete_alternatives(self):
         self.capture()
@@ -201,7 +201,7 @@ class InteractionContinuityTests(unittest.TestCase):
     def test_uncertain_handback_rejected_before_outcome_or_motion(self):
         self.capture()
         s = self.s
-        response = mixed_response(s, "keep_system0", 5)
+        response = mixed_response(s, "keep_policy", 5)
         response.update(evidence=evidence(s), acquired_arms=["right"])
         response["assessment"]["intent_status"] = "uncertain"
         before = s.task.take_action_cnt

@@ -21,17 +21,17 @@ def test_committed_subtask_delivers_one_loading_guide_per_context():
     delivery = InstructionDelivery()
     packet = dict(
         task="arbitrary_task",
-        owner="system0",
+        owner="policy",
         initial_goal_review=True,
         skill_route=dict(skill="robot-event-review"),
-        system05=dict(current_subtask="Press the button."),
+        monitor=dict(current_subtask="Press the button."),
     )
     first = delivery.prepare(packet, SKILL_ROOT)
     body = (SKILL_ROOT / LOADING_GUIDE).read_text()
     assert first["input_guide"].count(body) == 1
     delivery.commit()
     assert "input_guide" not in delivery.prepare(packet, SKILL_ROOT)
-    packet["system05"]["current_subtask"] = "Move the hand away."
+    packet["monitor"]["current_subtask"] = "Move the hand away."
     assert fields.press_history_preference(packet) is None
 
 
@@ -42,26 +42,26 @@ def test_committed_subtask_delivers_one_loading_guide_per_context():
         (
             {
                 "task": "unrelated",
-                "system05": {"current_subtask": "Press the button with the left arm."},
+                "monitor": {"current_subtask": "Press the button with the left arm."},
             },
             True,
         ),
         (
             {
                 "task": "unrelated",
-                "system05": {"current_subtask": "Push the red button down."},
+                "monitor": {"current_subtask": "Push the red button down."},
             },
             True,
         ),
         (
             {
                 "task": "episode_alpha",
-                "system05": {"current_subtask": "Return the hand to its initial pose."},
+                "monitor": {"current_subtask": "Return the hand to its initial pose."},
             },
             False,
         ),
-        ({"system05": {"current_subtask": "Do not press the switch."}}, False),
-        ({"system05": {"current_subtask": "Transport the espresso cup."}}, False),
+        ({"monitor": {"current_subtask": "Do not press the switch."}}, False),
+        ({"monitor": {"current_subtask": "Transport the espresso cup."}}, False),
         ({"pending_transition": {"candidate_subtask": "Press the switch."}}, False),
         (
             {"task": "another_task", "mixed_control": {"goals": {"right": "press"}}},
@@ -96,10 +96,10 @@ def test_press_preference_is_public_advice_in_both_paths_without_native_changes(
     )
 
     assert needs_loading_interface(data) == recognized
-    if recognized and "system05" in extra:
+    if recognized and "monitor" in extra:
         assert (
             view["current_review"]["evidence_preference_source"]
-            == "system05_current_subtask"
+            == "monitor_current_subtask"
         )
     assert data == before and view["input"] == before
     assert decode_contract(view["decision_contract"], view["types_added"]) == expanded(
@@ -125,9 +125,9 @@ def test_loading_is_explicitly_not_applicable_and_candidate_header_is_adjacent()
     packet = dict(
         request_id="r",
         step_id=1500,
-        owner="system0",
+        owner="policy",
         press_review=dict(states=dict(left="loading")),
-        system0_proposal=dict(
+        policy_proposal=dict(
             candidate_motion_columns=["a", "b"], candidate_motion_units={"a": "um"}
         ),
     )
@@ -148,13 +148,13 @@ def test_loading_is_explicitly_not_applicable_and_candidate_header_is_adjacent()
     assert not result["standing_context"]
     assert result["current_review"]["press_states"] == {"left": "loading"}
     assert (
-        "input.system0_proposal.candidate_motion_columns"
+        "input.policy_proposal.candidate_motion_columns"
         in result["presentation_guide"]
     )
 
 
 def test_unloaded_missing_motion_is_missing_instead_of_not_applicable():
-    packet = dict(press_review=dict(states=dict(left="unloaded")), system0_proposal={})
+    packet = dict(press_review=dict(states=dict(left="unloaded")), policy_proposal={})
     status = fields.press_field(packet, None)
     assert (
         status["status"] == "missing"
@@ -181,7 +181,7 @@ def test_exact_fields_query_preserves_scene_and_reports_required_missing(pending
     view["input"]["press_motion_constraints"] = fields.press_field(
         dict(press_review=dict(states=dict(left="loading"))), None
     )
-    view["input"]["system0_proposal"] = dict(
+    view["input"]["policy_proposal"] = dict(
         proposal_id="candidate", candidate_motion_columns=["exact"]
     )
     write(pending.folder / "view.json", view)

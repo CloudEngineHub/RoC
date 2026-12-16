@@ -12,6 +12,6 @@ The monitor holds a proposed successor until the agent evaluates the current sub
 
 ## Implementation
 
-[`event-trigger`](src/event_trigger/launcher/cli.py) binds the policy, monitor, and environment through [provider factories](config/providers.example.json). The policy and controller share the same monitor state through `attached_system05`.
+[`event-trigger`](src/event_trigger/launcher/cli.py) binds the policy, monitor, and environment through [provider factories](config/providers.example.json). The policy and controller share the same monitor state through `attached_monitor`.
 
 [Control cycle](docs/ARCHITECTURE.md) · [Interfaces](docs/INTERFACES.md) · [Model configuration](docs/ASSETS.md) · [Actor transport](docs/CODEX_INTERFACE.md) · [Review phases](docs/SKILLS.md) · [Observations](docs/OBSERVATION_ACCESS.md)

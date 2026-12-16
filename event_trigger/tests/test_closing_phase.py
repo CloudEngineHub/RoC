@@ -13,7 +13,7 @@ from event_trigger.engine.closing_phase import (
     update_observed,
 )
 
-CONTEXT = ("system0", 3, "s2_idx1", 1, "Move the tool")
+CONTEXT = ("policy", 3, "s2_idx1", 1, "Move the tool")
 
 
 def command(left, right=1.0, *, dtype=np.float32):
@@ -179,7 +179,7 @@ def test_owner_and_goal_identity_changes_reset_both_arms(field, replacement):
 def test_scope_reset_clears_consumed_cycle_for_a_fresh_observed_beginning():
     state = observed((1.0, 1.0), (0.1, 0.1))
     assert all(not arm.beginning for arm in state.arms)
-    context = ("system0", 4, "s3_idx2", 2, "Move the tool")
+    context = ("policy", 4, "s3_idx2", 2, "Move the tool")
     reset = update_observed(state, (0.1, 0.1), context)
     reset = update_observed(reset, (0.09, 0.09), context)
     rows = scan(reset, [command(0.08, 0.08)], 33, ())

@@ -32,7 +32,7 @@ def validate_assessment(response, request):
         and successor.get("other_requirements_satisfied") is True
     )
     if compact and (
-        (response["mode"] not in ("approve", "keep_system0") and not reviewed_loading)
+        (response["mode"] not in ("approve", "keep_policy") and not reviewed_loading)
         or "interaction_outcome" in response
         or "after_press_successor" in response
         and not matched_successor

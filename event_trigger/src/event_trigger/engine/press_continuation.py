@@ -30,7 +30,7 @@ def eligible(session, packet):
         and scope
         and scope.get("stage_outcome_review")
         and not scope.get("routine_abnormal")
-        and packet.get("system0_proposal")
+        and packet.get("policy_proposal")
         and not packet.get("rollout_finished")
         and packet.get("step_id", 0) > 0
         and not packet.get("task_completion_review")
@@ -46,7 +46,7 @@ def attach(session, packet):
 
         receipt = confirmed(session)
         packet["press_execution_profile"]["continue_current_press"] = dict(
-            mode="keep_system0",
+            mode="keep_policy",
             steps=None,
             boundary=(
                 "Actual retreat of this confirmed stroke, or an independent event"
@@ -55,8 +55,8 @@ def attach(session, packet):
             ),
             semantics="Execute the aligned current goal; no completion claim or transition commit",
         )
-        if "keep_system0" not in packet["allowed_decisions"]:
-            packet["allowed_decisions"].append("keep_system0")
+        if "keep_policy" not in packet["allowed_decisions"]:
+            packet["allowed_decisions"].append("keep_policy")
 
 
 def _identity(session):
@@ -77,7 +77,7 @@ def active(session):
     # A newly arrived proposal is an independent event, handled by the normal
     # supervisor. An existing pending proposal must not mutate in the background.
     if (
-        session.owner != "system0"
+        session.owner != "policy"
         or any(
             current[k] != binding[k]
             for k in ("goal", "owner_epoch", "semantic_version")
@@ -169,7 +169,7 @@ def completion_event(session):
     the effect receipt; it asks for no second visual judgment or automatic count.
     """
     binding = getattr(session, "_press_continuation", None)
-    if binding is None or session.owner != "system0":
+    if binding is None or session.owner != "policy":
         return None
     active(session)
     from .press_lowpoint import confirmed

@@ -44,7 +44,7 @@ def fixture(tmp_path, monkeypatch):
     return root
 
 
-def event(root, n, *, entry=0, owner="system0"):
+def event(root, n, *, entry=0, owner="policy"):
     directory = root / "events" / f"local-{n:04d}"
     packet = dict(
         episode_id="one",
@@ -52,7 +52,7 @@ def event(root, n, *, entry=0, owner="system0"):
         step_id=n * 4,
         owner=owner,
         observation_path=str(directory / "observation.json"),
-        system05=dict(
+        monitor=dict(
             instance_id="stage_0",
             current_subtask="Synthetic goal",
             approved_completed_subtasks=[],
@@ -173,7 +173,7 @@ def test_coordinator_metadata_does_not_contain_images_candidate_or_decision(
         "worker_spawn",
         "instruction",
     }
-    assert not {"input", "view_images", "decision", "system0_proposal"} & set(result)
+    assert not {"input", "view_images", "decision", "policy_proposal"} & set(result)
     assert "Do not create other agents" in result["worker_task"]
 
 
@@ -267,7 +267,7 @@ def test_capsule_keeps_acknowledged_current_stage_corrections_without_promoting_
         )
     (root / "episode/agent/NOTES.md").write_text("".join(notes))
     capsule = d.acknowledged_memory(
-        root, dict(step_id=12, system05=dict(instance_id="stage_0"))
+        root, dict(step_id=12, monitor=dict(instance_id="stage_0"))
     )
     assert len(capsule["entries"]) == 3
     assert capsule["entries"][0]["decision"]["mode"] == "eef"

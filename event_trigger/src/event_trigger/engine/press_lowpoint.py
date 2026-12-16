@@ -85,7 +85,7 @@ def candidates(session):
     from .press_routine import enabled
     from .press_stroke import due
 
-    if not enabled(session) or session.owner != "system0":
+    if not enabled(session) or session.owner != "policy":
         return []
     profile = _profile(session)
     if (
@@ -226,7 +226,7 @@ def visual_prefix_limit(session, packet):
 
 
 def attach(session, packet):
-    if packet.get("rollout_finished") or session.owner != "system0":
+    if packet.get("rollout_finished") or session.owner != "policy":
         return
     items = candidates(session)
     current = window(session)
@@ -310,7 +310,7 @@ def attach(session, packet):
             for m in packet["allowed_decisions"]
             if m
             not in (
-                "keep_system0",
+                "keep_policy",
                 "accept_transition",
                 "accept_policy_transition",
                 "complete_subtask",
@@ -353,7 +353,7 @@ def validate(session, response):
         return False
     from .press_routine import enabled
 
-    if not enabled(session) or session.owner != "system0":
+    if not enabled(session) or session.owner != "policy":
         raise ValueError(
             "Loaded deepening requires the current declared press operation"
         )
@@ -665,7 +665,7 @@ def resume(session, response):
     receipt = confirmed(session)
     if (
         not receipt
-        or session.owner != "system0"
+        or session.owner != "policy"
         or response["request_id"] != session.request_id
         or response["request_id"] not in session._resolved_request_ids
     ):
@@ -686,15 +686,15 @@ def resume(session, response):
         after_reviewed_loading=True,
     )
     public = dict(
-        mode="resume_system0_after_reviewed_loading",
+        mode="resume_policy_after_reviewed_loading",
         request_id=response["request_id"],
         reason="Continuation authorized by the completed confirmed press correction; no new model judgment.",
     )
     try:
         return session._record_policy_segment(
-            "SYSTEM0_POLICY",
+            "POLICY_ACTION",
             public,
-            lambda: session._run_system0_interval(
+            lambda: session._run_policy_interval(
                 reason=public["reason"], prior=deepcopy(session.current_event)
             ),
         )

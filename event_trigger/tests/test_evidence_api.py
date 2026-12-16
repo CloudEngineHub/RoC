@@ -36,8 +36,8 @@ def pending(tmp_path, monkeypatch):
     packet = dict(
         episode_id="this-episode",
         step_id=1959,
-        owner="system0",
-        system05=dict(stage_index=8),
+        owner="policy",
+        monitor=dict(stage_index=8),
         skill_route=dict(skill="robot-grasp-mix"),
     )
     source = write(native / "input.json", packet)
@@ -141,7 +141,7 @@ def pending(tmp_path, monkeypatch):
             dict(
                 before_step_id=step - 1,
                 after_step_id=step,
-                source="system0",
+                source="policy",
                 executed_action=list(range(14)),
                 before_eef=dict(left=[1, 2, 3], right=[4, 5, 6]),
                 after_eef=dict(left=[2, 3, 4], right=[5, 6, 7]),

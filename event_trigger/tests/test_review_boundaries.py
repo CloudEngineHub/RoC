@@ -11,7 +11,7 @@ if __package__:
     from .support import composition, evidence, mixed_response, session_double
 else:
     from support import composition, evidence, mixed_response, session_double
-from event_trigger.engine.hybrid_session import HybridDirectSession, system0_decisions
+from event_trigger.engine.hybrid_session import HybridDirectSession, policy_decisions
 from event_trigger.policy_agent.robodojo.io import ControllerContractError
 from event_trigger.policy_agent.robodojo.skill.decision_contract import DecisionTicket
 
@@ -27,7 +27,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         s.task.ownrobot.state[[6, 13]] = [left, right]
         s.task.take_action_cnt = s.model.step_count = 1
         s.native.last_obs = s.native.observation()
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for i, action in enumerate(s.model.pending_actions):
             action[[6, 13]] = [left, right]
             if descend:
@@ -47,7 +47,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertEqual(p["supervisor_event"]["type"], "PROGRESS_STAGNATION_REVIEW")
         self.assertEqual(self.s._mixed_grasp["goals"], {"left": "press"})
         ticket = DecisionTicket(p, composition().tool_specs(hybrid_direct=True))
-        self.assertNotIn("keep_system0", ticket.branches)
+        self.assertNotIn("keep_policy", ticket.branches)
         response = mixed_response(self.s, "approve", 2)
         decision = {k: response[k] for k in ("mode", "steps", "reason", "assessment")}
         decision["press_actions"] = None
@@ -64,16 +64,16 @@ class ReviewBoundaryTests(unittest.TestCase):
             evidence={"proposed_stage": "next"},
             closure_evidence={"releases": [{"arm": "left"}]},
         )
-        self.assertNotIn("keep_system0", system0_decisions(event))
-        self.assertIn("complete_subtask", system0_decisions(event))
-        self.assertIn("keep_system0", system0_decisions(dict(type="INITIAL_REVIEW")))
+        self.assertNotIn("keep_policy", policy_decisions(event))
+        self.assertIn("complete_subtask", policy_decisions(event))
+        self.assertIn("keep_policy", policy_decisions(dict(type="INITIAL_REVIEW")))
 
     def test_acquisition_cannot_be_declared_without_new_execution(self):
-        modes = system0_decisions({}, grasp={"entry_step_id": 9}, step_id=9)
-        self.assertNotIn("keep_system0", modes)
+        modes = policy_decisions({}, grasp={"entry_step_id": 9}, step_id=9)
+        self.assertNotIn("keep_policy", modes)
         self.assertIn(
-            "keep_system0",
-            system0_decisions({}, grasp={"entry_step_id": 9}, step_id=10),
+            "keep_policy",
+            policy_decisions({}, grasp={"entry_step_id": 9}, step_id=10),
         )
 
     def test_noninitial_schema_cannot_claim_execution_has_not_started(self):
@@ -94,7 +94,7 @@ class ReviewBoundaryTests(unittest.TestCase):
             self.s._validate_action_approval(
                 steps=1,
                 request_id=self.s.request_id,
-                proposal_id=self.s.packet["system0_proposal"]["proposal_id"],
+                proposal_id=self.s.packet["policy_proposal"]["proposal_id"],
                 prediction=None,
             )
         self.assertEqual(self.s.task.actuator_calls, [])
@@ -141,7 +141,7 @@ class ReviewBoundaryTests(unittest.TestCase):
 
     def test_verified_handback_records_closed_arms(self):
         s = self.s
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         s._next_event = s._operation_event()
         s.publish("mixed acquisition")
         s.run_approved_policy(mixed_response(s, "approve", 1))
@@ -150,7 +150,7 @@ class ReviewBoundaryTests(unittest.TestCase):
             a: dict(s._eef_summary()[a], gripper_closed=True) for a in ("left", "right")
         }
         s.run_mixed_correction(response)
-        response = mixed_response(s, "keep_system0")
+        response = mixed_response(s, "keep_policy")
         response["evidence"] = evidence(s)
         with patch.object(s, "run_until_event", return_value={"delegated": True}):
             s.run_mixed_keep(response)

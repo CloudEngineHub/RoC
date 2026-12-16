@@ -4,7 +4,7 @@ Choose from the actions offered on this request, using the last observed result
 and what the candidate is about to do.
 
 - In the clearest current view, see whether the candidate helps this subtask.
-  Approve the useful prefix or keep_system0 as offered. Use the supplied
+  Approve the useful prefix or keep_policy as offered. Use the supplied
   motion bound and the compact approval. Keep an unclear effect uncertain.
   State the observed alignment cue briefly.
 - Use edit or EEF on either an observed failure or a misaligned candidate.

@@ -13,7 +13,7 @@ TARGET_TOLERANCE_M = 0.002
 
 def eligible(owner, scope):
     """One state predicate for offered and executed combined withdrawal."""
-    return owner == "system0" and all(
+    return owner == "policy" and all(
         goal == "press" for goal in (scope or {}).get("goals", {}).values()
     )
 

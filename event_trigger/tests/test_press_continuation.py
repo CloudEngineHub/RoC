@@ -40,13 +40,13 @@ class PressContinuationTests(unittest.TestCase):
             if s.task.take_action_cnt >= 1
             else None
         )
-        s.run_mixed_keep(mixed_response(s, "keep_system0"))
+        s.run_mixed_keep(mixed_response(s, "keep_policy"))
         s._submission_event = lambda: None
         self.assertEqual(s.task.take_action_cnt, 1)
         self.assertTrue(continuation.offered(s.packet))
 
     def response(self):
-        r = mixed_response(self.s, "keep_system0")
+        r = mixed_response(self.s, "keep_policy")
         r.pop("steps", None)
         return r
 
@@ -149,13 +149,13 @@ class PressContinuationTests(unittest.TestCase):
 
     def test_binding_does_not_survive_an_uncommitted_goal_change(self):
         s = self.s
-        original = s._before_system0_dispatch
+        original = s._before_policy_dispatch
 
         def mutate():
             s.semantic_version += 1
             return original()
 
-        s._before_system0_dispatch = mutate
+        s._before_policy_dispatch = mutate
         from event_trigger.policy_agent.robodojo.io import ControllerContractError
 
         with self.assertRaises(ControllerContractError):
@@ -174,7 +174,7 @@ class PressContinuationTests(unittest.TestCase):
         ticket = DecisionTicket(
             tools.request, composition().tool_specs(hybrid_direct=True)
         )
-        branch = ticket.branches["keep_system0"]
+        branch = ticket.branches["keep_policy"]
         self.assertNotIn("steps", branch["properties"])
         self.assertNotIn("press_actuation_steps", branch["properties"])
         failed = self.response()

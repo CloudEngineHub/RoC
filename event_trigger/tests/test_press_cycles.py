@@ -30,10 +30,10 @@ def rows(z):
 
 def packet(z=0.5, right=0.4):
     return dict(
-        owner="system0",
+        owner="policy",
         current_eef={"left": pose(z), "right": pose(right)},
         mixed_control=dict(goals={"left": "press", "right": "release"}),
-        system0_proposal=dict(
+        policy_proposal=dict(
             eef_trajectory=[
                 {"left": pose(z - 0.005), "right": pose(right - 0.02)},
                 {"left": pose(z - 0.01), "right": pose(right - 0.04)},
@@ -169,7 +169,7 @@ class PressCyclesTests(unittest.TestCase):
     def test_guard_checks_exact_selected_prefix_and_edit_interpolation(self):
         cycles, _ = self.unloaded()
         p = packet()
-        p["system0_proposal"]["eef_trajectory"][0]["left"] = pose(0.5)
+        p["policy_proposal"]["eef_trajectory"][0]["left"] = pose(0.5)
         r = response()
         r["steps"] = 1
         validate(cycles, p, r)  # the rejected suffix is not executed
@@ -186,8 +186,8 @@ class PressCyclesTests(unittest.TestCase):
     def test_unload_prefix_cannot_include_repress_in_its_suffix(self):
         cycles, _ = self.loaded()
         p = packet(0.485)
-        p["system0_proposal"]["eef_trajectory"][0]["left"] = pose(0.50)
-        p["system0_proposal"]["eef_trajectory"][1]["left"] = pose(0.49)
+        p["policy_proposal"]["eef_trajectory"][0]["left"] = pose(0.50)
+        p["policy_proposal"]["eef_trajectory"][1]["left"] = pose(0.49)
         r = response(phase={"left": "unload"})
         with self.assertRaises(ValueError):
             validate(cycles, p, r)
@@ -201,11 +201,11 @@ class PressCyclesTests(unittest.TestCase):
         validate(cycles, packet(), response("eef", {"left": "load"}))
         cycles, _ = self.unloaded()
         p = packet()
-        for row in p["system0_proposal"]["eef_trajectory"]:
+        for row in p["policy_proposal"]["eef_trajectory"]:
             row["left"] = pose(0.501)
         validate(cycles, p, response(phase={"left": "inspect"}))
         self.assertLess(
-            p["system0_proposal"]["eef_trajectory"][-1]["right"]["position"][2], 0.4
+            p["policy_proposal"]["eef_trajectory"][-1]["right"]["position"][2], 0.4
         )
 
     def test_failed_retry_requires_actual_unload_and_explicit_failure_then_commits_on_ack(
@@ -241,7 +241,7 @@ class PressCyclesTests(unittest.TestCase):
         cycles, _ = self.unloaded()
         p = packet()
         p["owner"] = "gpt"
-        p.pop("system0_proposal")
+        p.pop("policy_proposal")
         with self.assertRaises(ValueError):
             validate(cycles, p, response("eef", {"left": "inspect"}))
         validate(cycles, p, response("eef", {"left": "retry_failed"}))

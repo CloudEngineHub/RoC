@@ -8,7 +8,7 @@ from event_trigger.engine.press_reference import latest_reference, attach
 def fixture():
     packet = dict(
         step_id=40,
-        system05=dict(committed_idx=3, current_subtask="press"),
+        monitor=dict(committed_idx=3, current_subtask="press"),
         press_review={},
         mixed_control=dict(press_stroke=dict(arm="left")),
     )
@@ -67,9 +67,9 @@ def test_one_past_matching_occurrence_excludes_same_ack_current_commit_and_unrel
 
 def test_missing_or_other_stage_evidence_does_not_add_a_reference():
     packet, rows, commits = fixture()
-    packet["system05"]["current_subtask"] = "other"
+    packet["monitor"]["current_subtask"] = "other"
     assert latest_reference(packet, rows, commits) is None
-    packet["system05"]["current_subtask"] = "press"
+    packet["monitor"]["current_subtask"] = "press"
     assert latest_reference(packet, [], commits) is None
     packet["mixed_control"] = {}
     assert latest_reference(packet, rows, commits) is None
@@ -115,7 +115,7 @@ def test_loading_context_places_actual_preparation_beside_exact_unexecuted_inten
     packet["mixed_control"].update(
         entry_step_id=20, press_stroke=dict(arm="left", acks=[25, 29, 35])
     )
-    packet["system0_proposal"] = dict(
+    packet["policy_proposal"] = dict(
         proposal_id="current-only",
         eef_trajectory=[
             {
@@ -142,7 +142,7 @@ def test_loading_context_places_actual_preparation_beside_exact_unexecuted_inten
         "left": dict(position=[0.1, 0.2, 0.96]),
         "right": dict(position=[0.3, 0.4, 1.0]),
     }
-    packet["system0_proposal"] = dict(
+    packet["policy_proposal"] = dict(
         proposal_id="current-only",
         candidate_motion_columns=[
             f"{arm}_native_EEF_delta_um_{axis}"
@@ -156,7 +156,7 @@ def test_loading_context_places_actual_preparation_beside_exact_unexecuted_inten
         ],
     )
     assert loading_context(packet, rows) == result
-    packet.pop("system0_proposal")
+    packet.pop("policy_proposal")
     assert loading_context(packet, rows) is None
 
 
@@ -248,7 +248,7 @@ def test_attached_differences_retain_unverified_provenance_and_all_action_permis
     packet["mixed_control"].update(
         entry_step_id=20, press_stroke=dict(arm="left", acks=[25, 29, 35])
     )
-    packet["system0_proposal"] = dict(
+    packet["policy_proposal"] = dict(
         proposal_id="only-current",
         eef_trajectory=[{"left": dict(position=[0.1, 0.2, z])} for z in [0.97, 0.98]],
     )

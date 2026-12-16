@@ -176,7 +176,7 @@ def actor_observation(
             "step_id",
             "current_state",
             "current_eef",
-            "system05",
+            "monitor",
             "allowed_decisions",
             "failure_contract",
             "finish_routing",
@@ -247,9 +247,9 @@ def actor_observation(
     if event:
         event.get("evidence", {}).pop("queued_grippers", None)
     result["supervisor_event"] = event
-    proposal = packet.get("system0_proposal")
-    if packet.get("owner") == "system0" and proposal is not None:
-        result["system0_proposal"] = compact_proposal(proposal)
+    proposal = packet.get("policy_proposal")
+    if packet.get("owner") == "policy" and proposal is not None:
+        result["policy_proposal"] = compact_proposal(proposal)
     if packet.get("pending_transition") is not None:
         result["pending_transition"] = deepcopy(packet["pending_transition"])
     if packet.get("task_completion_review") is not None:

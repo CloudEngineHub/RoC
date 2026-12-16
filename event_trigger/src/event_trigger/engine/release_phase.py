@@ -7,7 +7,7 @@ from event_trigger.engine.event_supervisor import ThreeEventDirectSession
 
 class ReleaseDirectSession(ApproachDirectSession):
     def _operation_event(self):
-        if self.owner != "system0":
+        if self.owner != "policy":
             return None
         feedback = self._release_feedback_event()
         if feedback:

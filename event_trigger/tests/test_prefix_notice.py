@@ -11,7 +11,7 @@ def session():
     actions = [[float(i)] * 14 for i in range(32)]
     return SimpleNamespace(
         request_id="r",
-        owner="system0",
+        owner="policy",
         owner_epoch=1,
         semantic_version=2,
         _chunk_serial=3,
@@ -23,7 +23,7 @@ def session():
         _is_terminal_candidate=lambda x: x == "done",
         current_event=dict(type="INITIAL_REVIEW"),
         packet=dict(
-            system0_proposal=dict(owner_epoch=1, semantic_version=2, proposal_id="p")
+            policy_proposal=dict(owner_epoch=1, semantic_version=2, proposal_id="p")
         ),
         _active_action_review=dict(
             proposal_id="p",

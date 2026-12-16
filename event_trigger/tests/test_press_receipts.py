@@ -24,7 +24,7 @@ class PressReceiptTests(unittest.TestCase):
             entry_step_id=0,
             outcome_verified=False,
         )
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for i, action in enumerate(s.model.pending_actions):
             action[[6, 13]] = 0.0
             action[[2, 9]] = [0.06 if i == 0 else 0.1, 0.1]
@@ -34,10 +34,10 @@ class PressReceiptTests(unittest.TestCase):
             else None
         )
         s.publish("synthetic current candidate")
-        s.run_mixed_keep(mixed_response(s, "keep_system0"))
+        s.run_mixed_keep(mixed_response(s, "keep_policy"))
 
     def response(self, receipt):
-        response = mixed_response(self.s, "keep_system0")
+        response = mixed_response(self.s, "keep_policy")
         response.update(press_actuation_steps=receipt, evidence=evidence(self.s))
         return response
 
@@ -47,9 +47,9 @@ class PressReceiptTests(unittest.TestCase):
         s = self.s
         self.assertEqual(s._mixed_grasp["goals"], {"right": "press"})
         self.assertFalse(s._mixed_grasp["press_motion"]["right"]["retreated"])
-        self.assertIn("keep_system0", s.packet["allowed_decisions"])
+        self.assertIn("keep_policy", s.packet["allowed_decisions"])
         ticket = DecisionTicket(s.packet, composition().tool_specs(hybrid_direct=True))
-        receipt_schema = ticket.branches["keep_system0"]["properties"][
+        receipt_schema = ticket.branches["keep_policy"]["properties"][
             "press_actuation_steps"
         ]
         self.assertEqual(

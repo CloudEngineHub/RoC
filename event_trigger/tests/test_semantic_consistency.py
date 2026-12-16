@@ -94,7 +94,7 @@ class SemanticConsistencyTests(unittest.TestCase):
         with unexecuted_window() as (s, tools):
             active = deepcopy(s._condition_summary())
             old_request = s.request_id
-            old_proposal = deepcopy(s.packet["system0_proposal"])
+            old_proposal = deepcopy(s.packet["policy_proposal"])
             old_step, old_inferences = s.task.take_action_cnt, s.model.inference_count
             old_memory_version = s.memory_version
             choose(
@@ -123,11 +123,11 @@ class SemanticConsistencyTests(unittest.TestCase):
             self.assertEqual(s.model.conditioner.successor_calls, [])
             self.assertNotEqual(s.request_id, old_request)
             self.assertNotEqual(
-                s.packet["system0_proposal"]["proposal_id"], old_proposal["proposal_id"]
+                s.packet["policy_proposal"]["proposal_id"], old_proposal["proposal_id"]
             )
             self.assertEqual(s.current_goal_corrections[-1]["status"], "committed")
             self.assertEqual(
-                tools.request["system05"]["current_subtask_source"],
+                tools.request["monitor"]["current_subtask_source"],
                 "gpt_current_goal_correction",
             )
             self.assertFalse(s.completion_events)

@@ -10,9 +10,9 @@ def eligible(packet):
     states = review.get("states") or {}
     goals = (packet.get("mixed_control") or {}).get("goals") or {}
     return bool(
-        packet.get("owner") == "system0"
+        packet.get("owner") == "policy"
         and not packet.get("rollout_finished")
-        and packet.get("system0_proposal")
+        and packet.get("policy_proposal")
         and not review.get("verified_outcome")
         and goals
         and set(goals.values()) == {"press"}

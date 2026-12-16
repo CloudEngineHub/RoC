@@ -200,12 +200,12 @@ class MonitorClient(nn.Module):
             returncode = self._process.poll()
             if returncode is not None:
                 raise RuntimeError(
-                    f"Monitor Monitor worker exited before opening IPC: returncode={returncode}"
+                    f"Monitor worker exited before opening IPC: returncode={returncode}"
                 )
             if time.monotonic() >= deadline:
                 self._process.terminate()
                 raise TimeoutError(
-                    f"Timed out waiting for Monitor Monitor IPC socket after {startup_timeout:.1f}s."
+                    f"Timed out waiting for Monitor IPC socket after {startup_timeout:.1f}s."
                 )
             time.sleep(0.1)
         self._connection = Client(str(self._socket_path), authkey=AUTHKEY)
@@ -248,17 +248,17 @@ class MonitorClient(nn.Module):
     ) -> dict[str, Any]:
         with self._lock:
             if self._closed:
-                raise RuntimeError("Monitor Monitor worker is closed.")
+                raise RuntimeError("Monitor worker is closed.")
             self._connection.send(request)
             if not self._connection.poll(timeout):
                 returncode = self._process.poll()
                 raise TimeoutError(
-                    f"Monitor Monitor worker did not respond: op={request.get('op')}, returncode={returncode}"
+                    f"Monitor worker did not respond: op={request.get('op')}, returncode={returncode}"
                 )
             reply = self._connection.recv()
         if not bool(reply.get("ok", False)):
             raise RuntimeError(
-                f"Monitor Monitor worker failed: op={request.get('op')}, error={reply.get('error')}"
+                f"Monitor worker failed: op={request.get('op')}, error={reply.get('error')}"
             )
         return reply
 

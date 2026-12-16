@@ -30,8 +30,8 @@ class CompletionBoundaryTests(unittest.TestCase):
         self.execute(r)
         self.assertFalse(press_lowpoint.confirmed(s)["retreated"])
         s.model.fixed_heights = lambda i, ack, q: (0.075 if i == 0 else 0.06, 0.1)
-        s._discard_system0_suffix()
-        s._prepare_fresh_system0_proposal()
+        s._discard_policy_suffix()
+        s._prepare_fresh_policy_proposal()
         if pending:
             from test_press_conditional import proposal
 
@@ -47,7 +47,7 @@ class CompletionBoundaryTests(unittest.TestCase):
         s = self.prepare_retreat()
         before = s.task.take_action_cnt
         self.assertTrue(press_continuation.offered(s.packet))
-        r = mixed_response(s, "keep_system0")
+        r = mixed_response(s, "keep_policy")
         r.pop("steps", None)
         s.run_mixed_keep(r)
         self.assertEqual(s.task.take_action_cnt, before + 1)
@@ -61,7 +61,7 @@ class CompletionBoundaryTests(unittest.TestCase):
     def test_already_announced_successor_returns_without_rejudging_effect(self):
         s = self.prepare_retreat(True)
         before = s.task.take_action_cnt
-        r = mixed_response(s, "keep_system0")
+        r = mixed_response(s, "keep_policy")
         r.pop("steps", None)
         s.run_mixed_keep(r)
         self.assertEqual(s.task.take_action_cnt, before + 1)
@@ -76,7 +76,7 @@ class CompletionBoundaryTests(unittest.TestCase):
         s._progress_event = lambda: dict(
             type="PROGRESS_DECLINE_REVIEW", layer="SUBTASK", blocking=True
         )
-        r = mixed_response(s, "keep_system0")
+        r = mixed_response(s, "keep_policy")
         r.pop("steps", None)
         s.run_mixed_keep(r)
         self.assertEqual(s.task.take_action_cnt, before)
@@ -88,7 +88,7 @@ class RecordedArmBindingTests(unittest.TestCase):
         goal = (1, "Current press occurrence")
         s = SimpleNamespace(
             task_name=task,
-            owner="system0",
+            owner="policy",
             press_routine_config=dict(enabled=True),
             task=SimpleNamespace(take_action_cnt=case["start"]),
             _experience=[],
@@ -151,7 +151,7 @@ def test_recorded22_returns_at_actual_retreat_instead_of_the_later_progress_even
     )
     goal = (1, "Press current button once")
     s = SimpleNamespace(
-        owner="system0",
+        owner="policy",
         owner_epoch=1,
         semantic_version=1,
         _operation_goal=lambda: goal,

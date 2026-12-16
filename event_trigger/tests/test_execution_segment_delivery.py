@@ -41,8 +41,8 @@ def rows(count, start=0):
             start_tick=start + i,
             end_tick=start + i + 1,
             executed_steps=1,
-            source="SYSTEM0_POLICY" if i % 2 == 0 else "RULE_EEF",
-            source_detail="keep_system0" if i % 2 == 0 else "operator_rule",
+            source="POLICY_ACTION" if i % 2 == 0 else "RULE_EEF",
+            source_detail="keep_policy" if i % 2 == 0 else "operator_rule",
             execution_path=f"/same-episode/execution_{i:03d}.npz",
             terminal=False,
             before_eef=deepcopy(pose),
@@ -100,7 +100,7 @@ def test_default_packet_growth_is_counts_only_for_1_6_32_256_segments(tmp_path):
         preserved = dict(
             current_state=[1, 2, 3],
             current_eef={"left": "measured"},
-            system0_proposal={
+            policy_proposal={
                 "motion": {"count": 32, "rows": [[i] * 22 for i in range(32)]}
             },
             mixed_control={"press_stroke": {"left": {"state": "unloaded"}}},
@@ -127,7 +127,7 @@ def test_default_packet_growth_is_counts_only_for_1_6_32_256_segments(tmp_path):
             and index["executed_steps"] == count
             and index["contiguous"]
         )
-        assert index["source_counts"]["SYSTEM0_POLICY"]["segments"] == (count + 1) // 2
+        assert index["source_counts"]["POLICY_ACTION"]["segments"] == (count + 1) // 2
         assert index["source_counts"]["RULE_EEF"]["executed_steps"] == count // 2
         assert segments.restore(index, view) == original
         for key, value in preserved.items():

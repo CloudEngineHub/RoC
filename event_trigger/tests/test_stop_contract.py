@@ -25,7 +25,7 @@ class StopContractTests(unittest.TestCase):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.s = session_double(self.tmp.name)
-        self.s._prepare_fresh_system0_proposal()
+        self.s._prepare_fresh_policy_proposal()
         self.s.publish("review")
 
     def test_uncertainty_stop_is_rejected_by_schema_and_host_without_mutation(self):
@@ -128,7 +128,7 @@ class StopContractTests(unittest.TestCase):
         )
         del self.s.publish  # Exercise the production publisher and projection chain.
         with patch("event_trigger.failure_contract.configured", return_value=contract):
-            for owner in ("system0", "gpt"):
+            for owner in ("policy", "gpt"):
                 with self.subTest(owner=owner):
                     self.s.owner = owner
                     self.s.publish("review")

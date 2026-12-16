@@ -64,7 +64,7 @@ class ConditionalPressTests(unittest.TestCase):
         return r
 
     def pause_new_stage(self):
-        run = self.s._run_system0_interval
+        run = self.s._run_policy_interval
 
         def operation(**kw):
             if kw["prior"]["type"] == "CONDITIONAL_PRESS_COMMIT":
@@ -76,7 +76,7 @@ class ConditionalPressTests(unittest.TestCase):
                 )
             return run(**kw)
 
-        self.s._run_system0_interval = operation
+        self.s._run_policy_interval = operation
 
     def test_joint_review_commits_once_after_exact_motion_and_preserves_repeated_label(
         self,
@@ -361,7 +361,7 @@ class DeferredProposalTests(unittest.TestCase):
         s = self.s
         del s._submission_event
         s.model.conditioner.pending_transition = proposal(s)
-        out = s.run_mixed_keep(mixed_response(s, "keep_system0"))
+        out = s.run_mixed_keep(mixed_response(s, "keep_policy"))
         self.assertEqual(s.task.take_action_cnt, 3)
         self.assertEqual(s._condition_summary()["committed_idx"], 1)
         self.assertIn("PRESS_LOW_POINT_REVIEW", str(out["packet"]["supervisor_event"]))
@@ -387,7 +387,7 @@ class DeferredProposalTests(unittest.TestCase):
                         layer="SUBTASK",
                         blocking=True,
                     )
-                s.run_mixed_keep(mixed_response(s, "keep_system0"))
+                s.run_mixed_keep(mixed_response(s, "keep_policy"))
                 self.assertEqual(s.task.take_action_cnt, 0)
                 self.assertEqual(s._condition_summary()["committed_idx"], 1)
 

@@ -17,8 +17,8 @@ def acknowledge(session):
     # A combined independent alarm must remain independently reviewable. Do not
     # rebase failure/uncertainty, manual corrections, or a mere progress review.
     if (
-        session.owner != "system0"
-        or response.get("mode") != "keep_system0"
+        session.owner != "policy"
+        or response.get("mode") != "keep_policy"
         or "steps" in response
         or assessment.get("execution_status") != "progressing"
         or assessment.get("intent_status") != "aligned"

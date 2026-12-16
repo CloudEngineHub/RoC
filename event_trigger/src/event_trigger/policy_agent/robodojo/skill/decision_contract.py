@@ -75,7 +75,7 @@ def shared_schema(schema):
 
 STRING = dict(type="string", minLength=1)
 ARMS = ("left", "right")
-JUDGED = {"keep_system0", "approve", "edit", "takeover"}
+JUDGED = {"keep_policy", "approve", "edit", "takeover"}
 
 
 def appended_occurrences(packet, mode):
@@ -83,7 +83,7 @@ def appended_occurrences(packet, mode):
         "pending_transition"
     ):
         return None
-    state = packet.get("system05") or {}
+    state = packet.get("monitor") or {}
     previous, stage = (
         state.get("approved_completed_subtasks"),
         state.get("current_subtask"),
@@ -215,7 +215,7 @@ class DecisionTicket:
         # for legacy actors; correction and completion contracts stay full.
         compact_branches = []
         self.grasp_handback = grasp_handback_form(
-            self.packet, self.branches.get("keep_system0")
+            self.packet, self.branches.get("keep_policy")
         )
         if self.grasp_handback:
             compact_branches.append(self.grasp_handback)
@@ -260,9 +260,9 @@ class DecisionTicket:
             from event_trigger.engine.direct_escalation import REPEATED, LIMIT, SUSTAINED
 
             properties["reason"] = enum(REPEATED, LIMIT, SUSTAINED)
-        if mode == "resume_system0":
+        if mode == "resume_policy":
             properties["trajectory_recovered"] = dict(type="boolean", enum=[True])
-            properties["safe_system0_entry"] = dict(type="boolean", enum=[True])
+            properties["safe_policy_entry"] = dict(type="boolean", enum=[True])
             properties["requirements"] = dict(
                 type="array",
                 minItems=1,
@@ -294,8 +294,8 @@ class DecisionTicket:
         mixed = self.packet.get("mixed_control")
         from event_trigger.engine.press_continuation import offered
 
-        routine = mode == "keep_system0" and offered(self.packet)
-        prefix_handback = mode == "keep_system0" and bool(mixed) and not routine
+        routine = mode == "keep_policy" and offered(self.packet)
+        prefix_handback = mode == "keep_policy" and bool(mixed) and not routine
         combined = bool(mixed) and (
             mode in ("accept_transition", "verify_completion")
             or mode == "complete_subtask"
@@ -306,7 +306,7 @@ class DecisionTicket:
             trusted
             or combined
             or mode in JUDGED
-            or (mode == "eef" and self.packet["owner"] == "system0")
+            or (mode == "eef" and self.packet["owner"] == "policy")
         ) and not self.packet.get("initial_goal_review"):
             properties["assessment"] = deepcopy(source["assessment"])
             statuses = properties["assessment"]["properties"]["execution_status"][
@@ -391,11 +391,11 @@ class DecisionTicket:
                 if mode == "approve"
                 else ["visual_confirmed", "preparation"]
             )
-        if (mode == "keep_system0" or combined) and acquire_arms:
+        if (mode == "keep_policy" or combined) and acquire_arms:
             properties["acquired_arms"] = dict(
                 type="array", maxItems=len(acquire_arms), items=enum(*acquire_arms)
             )
-        if (mode == "keep_system0" or combined) and release_arms:
+        if (mode == "keep_policy" or combined) and release_arms:
             eligible = self.packet["mixed_control"]["release_handback_options"]
             properties["release_outcomes"] = obj(
                 {arm: enum(*eligible[arm]) for arm in release_arms}
@@ -406,8 +406,8 @@ class DecisionTicket:
                 32 if mode == "approve" or prefix_handback or direct else 5,
                 self.packet.get("remaining_steps", 32),
             )
-            if self.packet["owner"] == "system0":
-                proposal = self.packet.get("system0_proposal") or {}
+            if self.packet["owner"] == "policy":
+                proposal = self.packet.get("policy_proposal") or {}
                 contract = self.packet.get("prefix_review_contract") or {}
                 maximum = min(
                     maximum,
@@ -476,7 +476,7 @@ class DecisionTicket:
                     "Ordered prior occurrences plus the current stage, accepted by policy trust. This is not a verified physical-success list."
                 )
         if mode == "repair_semantics":
-            count = self.packet["system05"]["committed_idx"]
+            count = self.packet["monitor"]["committed_idx"]
             properties["completed"].update(
                 minItems=count,
                 maxItems=count,
@@ -566,7 +566,7 @@ class DecisionTicket:
         if (
             mixed
             and mode in ("approve", "edit", "eef")
-            and "keep_system0" in self.packet["allowed_decisions"]
+            and "keep_policy" in self.packet["allowed_decisions"]
         ):
             outcome = {}
             if acquire_arms:
@@ -694,7 +694,7 @@ class DecisionTicket:
         response["evidence"] = dict(
             reason=response["reason"],
             observation_paths=[self.packet["observation_path"]],
-            instance_id=self.packet["system05"]["instance_id"],
+            instance_id=self.packet["monitor"]["instance_id"],
         )
         if "final_policy_stage" in response:
             response["evidence"]["final_policy_stage"] = response.pop(
@@ -706,7 +706,7 @@ class DecisionTicket:
             response["evidence"].update(MARKERS)
         for key in (
             "trajectory_recovered",
-            "safe_system0_entry",
+            "safe_policy_entry",
             "support",
             "entire_subtask_complete",
             "entire_task_complete",
@@ -716,16 +716,16 @@ class DecisionTicket:
         ):
             if key in response:
                 response["evidence"][key] = response.pop(key)
-        proposal = self.packet.get("system0_proposal") or {}
+        proposal = self.packet.get("policy_proposal") or {}
         if (
-            mode in JUDGED or (mode == "eef" and self.packet["owner"] == "system0")
+            mode in JUDGED or (mode == "eef" and self.packet["owner"] == "policy")
         ) and not self.packet.get("initial_goal_review"):
             if (
                 not isinstance(proposal.get("proposal_id"), str)
                 or not proposal["proposal_id"]
             ):
                 raise ControllerContractError(
-                    "Host action review is missing the exact current System0 candidate"
+                    "Host action review is missing the exact current Policy candidate"
                 )
             response["proposal_id"] = proposal["proposal_id"]
         if mode == "repair_semantics":

@@ -6,7 +6,7 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 
-from event_trigger.engine.successor_transactions import System05SuccessorDirectSession
+from event_trigger.engine.successor_transactions import MonitorSuccessorDirectSession
 
 if __package__:
     from .support import evidence
@@ -54,14 +54,14 @@ def publish_candidate(session, proposal):
         blocking=True,
         evidence=deepcopy(proposal),
     )
-    return session.publish("Review the actual pending System05 candidate")
+    return session.publish("Review the actual pending Monitor candidate")
 
 
 @contextmanager
 def candidate_session(*, owner="gpt", candidate=PICK, current=PLACE, metadata=None):
     with transaction(current=current, past=(PRESS, PICK, PRESS)) as (session, _):
-        if owner == "system0":
-            session.owner, session.takeover = "system0", None
+        if owner == "policy":
+            session.owner, session.takeover = "policy", None
         publish_candidate(session, proposal_for(session, candidate, **(metadata or {})))
         yield session
 
@@ -101,11 +101,11 @@ class SemanticCandidateReuseTests(unittest.TestCase):
         from event_trigger.policy_agent.robodojo.io import ControllerContractError
         from support import composition, assessment
 
-        with candidate_session(owner="system0") as session:
+        with candidate_session(owner="policy") as session:
             model = session.model
             count = len(model.pending_actions)
             for _ in range(count):
-                session._execute_system0_policy_step(session._raw_observation())
+                session._dispatch_policy_action(session._raw_observation())
             self.assertFalse(model.pending_actions)
             before = (
                 session.task.take_action_cnt,
@@ -142,26 +142,26 @@ class SemanticCandidateReuseTests(unittest.TestCase):
             )
             self.assertEqual(
                 ticket.bind(decision, packet)["proposal_id"],
-                packet["system0_proposal"]["proposal_id"],
+                packet["policy_proposal"]["proposal_id"],
             )
             broken = deepcopy(packet)
-            broken.pop("system0_proposal")
+            broken.pop("policy_proposal")
             with self.assertRaisesRegex(
-                ControllerContractError, "exact current System0 candidate"
+                ControllerContractError, "exact current Policy candidate"
             ):
                 DecisionTicket(
                     broken, composition().tool_specs(hybrid_direct=True)
                 ).bind(decision, broken)
 
     def test_terminal_approval_finishes_on_cached_stride2_observation(self):
-        with candidate_session(owner="system0", candidate="task_completed") as session:
+        with candidate_session(owner="policy", candidate="task_completed") as session:
             model = session.model
             session.task.step_lim = 1000
             session.task.take_action_cnt = model.step_count = 409
             model.progress_stride = 2
             model.observations = [None] * 409
             session._last_ingested_identity = (408, 408)
-            session._system0_preview_prepared_for = None
+            session._policy_preview_prepared_for = None
             session._discarded_prepared_observation = False
             model.sync_progress_source_history = lambda: self.assertEqual(
                 len(model.observations) - 1, model.step_count
@@ -180,7 +180,7 @@ class SemanticCandidateReuseTests(unittest.TestCase):
     def test_valid_pending_reuses_canonical_text_with_zero_language_for_both_owners(
         self,
     ):
-        for owner in ("system0", "gpt"):
+        for owner in ("policy", "gpt"):
             with self.subTest(owner=owner), candidate_session(owner=owner) as session:
                 before = deepcopy(session._condition_summary())
                 original = deepcopy(session.packet["pending_transition"])
@@ -208,7 +208,7 @@ class SemanticCandidateReuseTests(unittest.TestCase):
                 self.assertEqual(provider.memory_calls, [])
                 self.assertEqual(provider.repair_calls[0]["memory_version"], 1)
                 self.assertEqual(session.memory_version, 1)
-                self.assertEqual(session.owner, "system0")
+                self.assertEqual(session.owner, "policy")
                 self.assertIsNone(session.awaiting_successor)
                 self.assertIsNone(provider.pending_transition)
                 self.assertEqual(session.task.take_action_cnt, 0)
@@ -220,13 +220,13 @@ class SemanticCandidateReuseTests(unittest.TestCase):
                 record = session.transition_acceptances[-1]
                 self.assertEqual(record["status"], "committed")
                 self.assertEqual(
-                    record["source"], "system05_pending_transition_acceptance"
+                    record["source"], "monitor_pending_transition_acceptance"
                 )
                 self.assertEqual(
                     session.history[0]["response"]["decision"], "accept_transition"
                 )
                 self.assertEqual(
-                    result["packet"]["system05"]["current_subtask_source"],
+                    result["packet"]["monitor"]["current_subtask_source"],
                     record["source"],
                 )
                 self.assertEqual(session.successor_corrections, [])
@@ -354,7 +354,7 @@ class SemanticCandidateReuseTests(unittest.TestCase):
         for change in ("proposal", "active", "memory"):
             with (
                 self.subTest(change=change),
-                candidate_session(owner="system0") as session,
+                candidate_session(owner="policy") as session,
             ):
                 response = acceptance(session)
                 provider = session.model.conditioner
@@ -470,7 +470,7 @@ class TerminalCandidateTests(unittest.TestCase):
     def test_pending_terminal_keeps_final_goal_without_query_replan_or_fake_success(
         self,
     ):
-        for owner in ("system0", "gpt"):
+        for owner in ("policy", "gpt"):
             with (
                 self.subTest(owner=owner),
                 candidate_session(owner=owner, candidate="Task_Completed") as session,
@@ -499,7 +499,7 @@ class TerminalCandidateTests(unittest.TestCase):
                 self.assertEqual(session.task.take_action_cnt, 0)
                 self.assertEqual(
                     len(session.model.pending_actions),
-                    pending_count if owner == "system0" else 0,
+                    pending_count if owner == "policy" else 0,
                 )
                 self.assertEqual(len(session.completion_events), 1)
                 self.assertEqual(
@@ -601,13 +601,13 @@ class TerminalCandidateTests(unittest.TestCase):
                 self.assertEqual(persisted["native_success"], outcome == "success")
 
     def test_already_native_terminal_finishes_without_takeover_or_sentinel_commit(self):
-        with candidate_session(owner="system0", candidate="task_completed") as session:
+        with candidate_session(owner="policy", candidate="task_completed") as session:
             session.task.eval_success = True
             response = acceptance(session, terminal=True)
             reply = session.verify_completion(**response)
             self.assertIsNone(reply["packet"])
             self.assertTrue(reply["result"]["native_success"])
-            self.assertEqual(session.owner, "system0")
+            self.assertEqual(session.owner, "policy")
             self.assertIsNone(session.takeover)
             self.assertEqual(session.model.conditioner.successor_calls, [])
             self.assertEqual(session.model.conditioner.repair_calls, [])

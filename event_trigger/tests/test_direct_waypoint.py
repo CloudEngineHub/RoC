@@ -123,9 +123,9 @@ def test_native_horizon_bounds_direct_budget_and_mixed_cannot_use_waypoint_optio
         with pytest.raises(composition().InputError):
             choose(tools, **command(session, 9, until_target=True))
         assert session.task.take_action_cnt == 0
-        session.owner, session.takeover = "system0", None
+        session.owner, session.takeover = "policy", None
         tools._packet(
-            dict(result=None, packet=session.publish("System0 owns the candidate"))
+            dict(result=None, packet=session.publish("Policy owns the candidate"))
         )
         with pytest.raises(composition().InputError):
             choose(tools, **command(session, 5, until_target=True))

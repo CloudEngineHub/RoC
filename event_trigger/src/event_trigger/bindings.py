@@ -10,43 +10,23 @@ from typing import Any
 _settings: dict[str, Any] | None = None
 _resident_models = None
 
-# Only component identifiers are translated. Methods, arguments, returned
-# tensors, state, queues and async futures otherwise retain their identities.
-_BACKEND_NAMES = (
-    ("System05", "Monitor"),
-    ("system05", "monitor"),
-    ("SYSTEM0", "WAM"),
-    ("system0", "wam"),
-)
-
-
-def backend_name(name: str) -> str:
-    for new, original in _BACKEND_NAMES:
-        name = name.replace(new, original)
-    return name
-
 
 class ComponentInterface:
     def __init__(self, backend):
         object.__setattr__(self, "_backend", backend)
 
     def __getattr__(self, name):
-        raw = object.__getattribute__(self, "_backend")
-        if hasattr(raw, name):
-            return getattr(raw, name)
-        return getattr(raw, backend_name(name))
+        return getattr(object.__getattribute__(self, "_backend"), name)
 
     def __setattr__(self, name, value):
-        raw = object.__getattribute__(self, "_backend")
-        target = name if hasattr(raw, name) else backend_name(name)
-        setattr(raw, target, value)
+        setattr(object.__getattribute__(self, "_backend"), name, value)
 
 
-class System05Interface(ComponentInterface):
-    """System0.5 symbolic memory/progress API over provider-owned state."""
+class MonitorInterface(ComponentInterface):
+    """Monitor interface for progress estimation and subtask memory."""
 
 
-class System0Interface(ComponentInterface):
+class PolicyInterface(ComponentInterface):
     def reset_episode(self, episode_index):
         if type(episode_index) is not int or episode_index < 0:
             raise ValueError("A nonnegative explicit episode index is required")
@@ -62,11 +42,11 @@ class System0Interface(ComponentInterface):
             raw.reset()
             if raw.episode_index != episode_index:
                 raise RuntimeError(
-                    "System0 reset did not preserve the explicit episode index"
+                    "Policy reset did not preserve the explicit episode index"
                 )
         else:
             raise TypeError(
-                "Resident System0 requires reset_episode(index) or an incrementing episode_index"
+                "Resident Policy requires reset_episode(index) or an incrementing episode_index"
             )
 
     def __setattr__(self, name, value):
@@ -78,11 +58,11 @@ class System0Interface(ComponentInterface):
     @property
     def conditioner(self):
         raw = object.__getattribute__(self, "_backend").conditioner
-        return raw if isinstance(raw, System05Interface) else System05Interface(raw)
+        return raw if isinstance(raw, MonitorInterface) else MonitorInterface(raw)
 
     @conditioner.setter
     def conditioner(self, value):
-        raw = value._backend if isinstance(value, System05Interface) else value
+        raw = value._backend if isinstance(value, MonitorInterface) else value
         object.__getattribute__(self, "_backend").conditioner = raw
 
 
@@ -104,11 +84,11 @@ def configure(settings):
         raise ValueError(
             "press_depth_extension was removed; actor-selected low-point corrections remain available"
         )
-    for name in ("system0", "system05", "environment"):
+    for name in ("policy", "monitor", "environment"):
         if name not in settings or "factory" not in settings[name]:
             raise ValueError(f"Missing explicit {name} factory")
-    if settings["system05"].get("language_generation", "etg_first") != "etg_first":
-        raise ValueError("System0.5 language_generation must be etg_first")
+    if settings["monitor"].get("language_generation", "etg_first") != "etg_first":
+        raise ValueError("Monitor language_generation must be etg_first")
     _settings = settings
     for path in python_paths():
         if path not in sys.path:
@@ -124,12 +104,12 @@ def python_paths():
 
 def prepare_environment():
     settings = configuration()
-    assets = settings["system0"].get("asset_root")
+    assets = settings["policy"].get("asset_root")
     if assets:
         os.environ["DIFFSYNTH_MODEL_BASE_PATH"] = str(
             Path(assets).expanduser().resolve()
         )
-    for name in ("system0", "system05", "environment"):
+    for name in ("policy", "monitor", "environment"):
         for key, value in settings[name].get("env", {}).items():
             os.environ[key] = str(value)
 
@@ -142,16 +122,16 @@ def configuration():
     return _settings
 
 
-def attached_system05(*, system0, options):
+def attached_monitor(*, policy, options):
     """Expose the exact conditioner already attached by a model provider."""
     del options
-    return system0.conditioner
+    return policy.conditioner
 
 
-def create_system0(usr_args):
+def create_policy(usr_args):
     settings = configuration()
     arguments = dict(usr_args)
-    overrides = settings["system0"].get("options", {})
+    overrides = settings["policy"].get("options", {})
     stride = overrides.get("progress_stride", arguments.get("progress_stride", 1))
     if type(stride) is not int or stride not in (1, 2):
         raise ValueError("progress_stride must be 1 or 2 source frames")
@@ -182,7 +162,7 @@ def create_system0(usr_args):
     arguments["num_inference_steps"] = denoise_steps
     if _resident_models is not None:
         identity_settings = deepcopy(settings)
-        identity_settings["system0"].get("options", {}).pop(
+        identity_settings["policy"].get("options", {}).pop(
             "provider_receipt_path", None
         )
         key = dict(
@@ -194,26 +174,26 @@ def create_system0(usr_args):
             },
         )
         return _resident_models.acquire(
-            key, lambda: _create_system0(settings, arguments, stride)
+            key, lambda: _create_policy(settings, arguments, stride)
         )
-    return _create_system0(settings, arguments, stride)
+    return _create_policy(settings, arguments, stride)
 
 
-def _create_system0(settings, arguments, stride):
-    raw = factory(settings["system0"]["factory"])(arguments)
-    head = factory(settings["system05"]["factory"])(
-        system0=raw, options=dict(settings["system05"].get("options", {}))
+def _create_policy(settings, arguments, stride):
+    raw = factory(settings["policy"]["factory"])(arguments)
+    head = factory(settings["monitor"]["factory"])(
+        policy=raw, options=dict(settings["monitor"].get("options", {}))
     )
     if head is not raw.conditioner:
         raw.conditioner = head
-    wrapped = System0Interface(raw)
-    from .interfaces import check_system0, check_system05
+    wrapped = PolicyInterface(raw)
+    from .interfaces import check_policy, check_monitor
 
     try:
-        check_system0(wrapped)
-        check_system05(wrapped.conditioner)
+        check_policy(wrapped)
+        check_monitor(wrapped.conditioner)
         if wrapped.progress_stride != stride:
-            raise RuntimeError("System0 did not apply the configured progress_stride")
+            raise RuntimeError("Policy did not apply the configured progress_stride")
         if stride == 2 and not callable(
             getattr(wrapped, "sync_progress_source_history", None)
         ):
@@ -228,7 +208,7 @@ def _create_system0(settings, arguments, stride):
             receipt.get(k) != v for k, v in expected.items()
         ):
             raise RuntimeError(
-                "System0.5 did not confirm ETG-first language generation"
+                "Monitor did not confirm ETG-first language generation"
             )
     except BaseException:
         try:
@@ -240,14 +220,14 @@ def _create_system0(settings, arguments, stride):
     return wrapped
 
 
-def reset_system0(model, episode_index):
+def reset_policy(model, episode_index):
     if _resident_models is not None:
         _resident_models.reset(model, episode_index)
     else:
         model.reset()
 
 
-def release_system0(model):
+def release_policy(model):
     if _resident_models is not None:
         _resident_models.release(model)
     else:

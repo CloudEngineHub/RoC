@@ -23,7 +23,7 @@ def enabled(session):
 
 
 def available(session):
-    if not enabled(session) or session.owner != "system0" or not session._press_arms():
+    if not enabled(session) or session.owner != "policy" or not session._press_arms():
         return False
     if session._press_profile.get("routine_manual"):
         return False
@@ -68,7 +68,7 @@ def bind_manual(session, response):
 def record_ack(session, row):
     if not enabled(session) or not session._press_arms():
         return
-    if session.owner != "system0" or session._press_profile.get("routine_manual"):
+    if session.owner != "policy" or session._press_profile.get("routine_manual"):
         return
     profile = session._press_profile
     from .press_lowpoint import _localized
@@ -134,7 +134,7 @@ def reconcile_arms(session, occurrences):
     profile = session._press_profile or {}
     if (
         not enabled(session)
-        or session.owner != "system0"
+        or session.owner != "policy"
         or not profile.get("arms")
         or profile.get("routine_manual")
         or profile.get("low_confirmation")
@@ -178,7 +178,7 @@ def deliver_repeat_decline(session, event):
         session.semantic_version,
         session.memory_version,
     )
-    if identity != binding or session.owner != "system0":
+    if identity != binding or session.owner != "policy":
         profile.pop("repeat_decline_notice", None)
         return event
 
@@ -227,7 +227,7 @@ def deliver_repeat_decline(session, event):
     # Stop within one policy horizon even if the score recovers and no other
     # event occurs. This neither approves a prefix nor commits the occurrence.
     budget = min(
-        32, int(session.system0_review_prefix), int(session.task.step_lim) - now - 1
+        32, int(session.policy_review_prefix), int(session.task.step_lim) - now - 1
     )
     if budget <= 0:
         return event
@@ -242,7 +242,7 @@ def attach(session, packet):
         packet["press_execution_profile"] = dict(
             execution="event_driven_policy",
             automatic_depth_extension=False,
-            source="SYSTEM0_POLICY",
+            source="POLICY_ACTION",
             active=available(session),
             review="Semantic/progress events, explicit observation endpoints and actual abnormalities remain reviewed",
             actuation_success_inferred=False,

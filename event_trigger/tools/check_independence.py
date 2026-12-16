@@ -57,8 +57,8 @@ def main():
         package=package,
         control_parity=parity,
         external_ports=[
-            "System0",
-            "System0.5",
+            "Policy",
+            "Monitor",
             "environment",
             "Codex executable/authorized actor",
         ],

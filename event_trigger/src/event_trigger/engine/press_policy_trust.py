@@ -11,7 +11,7 @@ def is_trusted(evidence):
 
 def eligible(packet):
     if (
-        packet.get("owner") != "system0"
+        packet.get("owner") != "policy"
         or packet.get("rollout_finished")
         or packet.get("task_completion_review")
         or packet.get("successor_after_completion")
@@ -21,7 +21,7 @@ def eligible(packet):
     scope = packet.get("mixed_control") or {}
     if not scope:
         pending = packet.get("pending_transition") or {}
-        active = packet.get("system05") or {}
+        active = packet.get("monitor") or {}
         return (
             packet.get("step_id", 0) > 0
             and bool(pending.get("proposal_id"))
@@ -59,7 +59,7 @@ def eligible(packet):
         and all(type(x) in (float, int) and x >= 0.1 for x in travel)
     )
     return (
-        packet.get("owner") == "system0"
+        packet.get("owner") == "policy"
         and not packet.get("rollout_finished")
         and "accept_transition" in packet.get("allowed_decisions", [])
         and bool(goals)
@@ -79,13 +79,13 @@ def validate(session, response):
 
     if response.get("mode") != MODE or not eligible(session.packet):
         raise ValueError(
-            "Policy trust requires an eligible System0 stage and active nonterminal successor"
+            "Policy trust requires an eligible Policy stage and active nonterminal successor"
         )
     scope = session._mixed_grasp_scope()
     if (
         bool(scope) != bool(session.packet.get("mixed_control"))
         or (scope and set(scope["goals"].values()) != {"press"})
-        or session.owner != "system0"
+        or session.owner != "policy"
     ):
         raise ValueError(
             "Policy trust cannot close acquisition, release or exclusive recovery"

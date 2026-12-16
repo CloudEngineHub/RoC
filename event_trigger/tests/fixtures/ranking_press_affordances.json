@@ -12,7 +12,7 @@
   "cases": {
     "530": {
       "packet": {
-        "owner": "system0",
+        "owner": "policy",
         "step_id": 530,
         "request_id": "098f32f75c524e968bb5a478bf6bcb24",
         "remaining_steps": 2970,
@@ -125,8 +125,8 @@
           "edit",
           "eef"
         ],
-        "system0_proposal": {
-          "proposal_id": "system0-c23-s530-v2-5b2d65dd1f6b3da2",
+        "policy_proposal": {
+          "proposal_id": "policy-c23-s530-v2-5b2d65dd1f6b3da2",
           "execution_limit": 32,
           "eef_trajectory": [
             {
@@ -1128,7 +1128,7 @@
     },
     "532": {
       "packet": {
-        "owner": "system0",
+        "owner": "policy",
         "step_id": 532,
         "request_id": "3de5ee6201354f63947b26dd5bb103c4",
         "remaining_steps": 2968,
@@ -1223,8 +1223,8 @@
           "edit",
           "eef"
         ],
-        "system0_proposal": {
-          "proposal_id": "system0-c24-s532-v2-93489c94b3e0aa8a",
+        "policy_proposal": {
+          "proposal_id": "policy-c24-s532-v2-93489c94b3e0aa8a",
           "execution_limit": 32,
           "eef_trajectory": [
             {

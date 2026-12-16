@@ -58,7 +58,7 @@ class TurnBoundaryTests(unittest.TestCase):
             step_id=0,
             observation_path=str(root / "observation.json"),
             remaining_steps=10,
-            system05=dict(
+            monitor=dict(
                 instance_id="goal-1", current_subtask="Transfer the selected item"
             ),
             current_state=[0.0] * 14,

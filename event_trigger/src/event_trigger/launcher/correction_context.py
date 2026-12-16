@@ -16,14 +16,14 @@ def _sha(path):
 
 
 def _identity(packet):
-    proposal = packet.get("system0_proposal") or {}
+    proposal = packet.get("policy_proposal") or {}
     return [
         packet.get("request_id"),
         packet.get("step_id"),
         packet.get("owner"),
         packet.get("semantic_version"),
         packet.get("memory_version"),
-        (packet.get("system05") or {}).get("instance_id"),
+        (packet.get("monitor") or {}).get("instance_id"),
         proposal.get("proposal_id"),
         proposal.get("action_sha256"),
     ]
@@ -124,7 +124,7 @@ def edit_motion_feedback(packet, decision):
     count = decision.get("steps")
     if decision.get("mode") != "edit" or type(count) is not int or count < 1:
         return None
-    proposal = packet.get("system0_proposal") or {}
+    proposal = packet.get("policy_proposal") or {}
     trajectory = proposal.get("eef_trajectory")
     table, columns = (
         proposal.get("candidate_full_motion_table"),
@@ -195,7 +195,7 @@ def press_constraints(packet):
     )
     if not constrained:
         return None
-    proposal = packet.get("system0_proposal") or {}
+    proposal = packet.get("policy_proposal") or {}
     trajectory = proposal.get("eef_trajectory")
     rounding = 0.0
     if trajectory is None:

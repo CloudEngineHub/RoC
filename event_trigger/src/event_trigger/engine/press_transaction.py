@@ -65,7 +65,7 @@ def offered(session):
 
     if (
         not enabled(session)
-        or session.owner != "system0"
+        or session.owner != "policy"
         or session.awaiting_successor is not None
         or session.task_completion_review is not None
     ):
@@ -104,7 +104,7 @@ def prepare(session, response):
         or proposal != packet.get("pending_transition")
         or session.memory_version != packet["memory_version"]
         or session._semantic_identity(session._condition_summary())
-        != session._semantic_identity(packet["system05"])
+        != session._semantic_identity(packet["monitor"])
     ):
         raise ValueError(
             "Conditional successor requires the unresolved current loaded-low review and exact visible proposal"
@@ -173,8 +173,8 @@ def compatible_event(event, proposal_id):
     if not event:
         return True
     allowed = {
-        "SYSTEM0_PREFIX_REPLANNED_REVIEW",
-        "SYSTEM0_EDIT_RESULT_REVIEW",
+        "POLICY_PREFIX_REPLANNED_REVIEW",
+        "POLICY_EDIT_RESULT_REVIEW",
         "SUBTASK_SUBMISSION_REVIEW",
         "INTERACTION_MIX_REVIEW",
     }
@@ -210,7 +210,7 @@ def invalid_reason(session, record, reply):
     if reply.get("result") is not None or session._terminal():
         return "native_episode_ended"
     if (
-        session.owner != "system0"
+        session.owner != "policy"
         or session.owner_epoch != record["owner_epoch"]
         or session.semantic_version != record["semantic_version"]
         or session.memory_version != record["memory_version"]
@@ -344,7 +344,7 @@ def commit(session, response, record):
     )
     session.memory_version += 1
     try:
-        session._discard_system0_suffix()
+        session._discard_policy_suffix()
         # Effect/retreat were checked before commit. Archive the original assessment
         # without rewriting uncertainty into an actor-authored success statement.
         session._close_interaction(
@@ -436,9 +436,9 @@ def commit(session, response, record):
     )
     # Host continuation only; no fake second model decision or consumed-request replay.
     return session._record_policy_segment(
-        "SYSTEM0_POLICY",
+        "POLICY_ACTION",
         public,
-        lambda: session._run_system0_interval(
+        lambda: session._run_policy_interval(
             reason=public["reason"],
             prior=dict(
                 type="CONDITIONAL_PRESS_COMMIT", layer="SUBTASK", blocking=False

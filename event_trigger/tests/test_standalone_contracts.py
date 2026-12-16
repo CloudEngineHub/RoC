@@ -51,8 +51,8 @@ def test_current_defaults_pin_real_control_settings_without_model_initialization
     assert settings["agent"] == dict(
         model="gpt-6.1-sol", effort="xhigh", max_total_tokens=79000000
     )
-    assert settings["system0"]["options"]["progress_stride"] == 1
-    assert settings["system05"]["language_generation"] == "etg_first"
+    assert settings["policy"]["options"]["progress_stride"] == 1
+    assert settings["monitor"]["language_generation"] == "etg_first"
     plan = build_plan(config, name="offline-interface-check")
     assert plan["invariants"]["initialization_model_calls"] == 0
     assert config["max_parallel_hosts"] == 2
@@ -138,7 +138,7 @@ def test_external_policy_port_preserves_model_and_pins_current_memory_type(
     tmp_path, monkeypatch
 ):
     from types import ModuleType, SimpleNamespace
-    from event_trigger.adapters.policy import create_system0
+    from event_trigger.adapters.policy import create_policy
 
     names = ("policy.provider",)
     modules = {name: ModuleType(name) for name in names}
@@ -167,7 +167,7 @@ def test_external_policy_port_preserves_model_and_pins_current_memory_type(
     run.mkdir()
     (run / "launch_manifest.json").write_text("{}")
     monkeypatch.setenv("EVENT_TRIGGER_ACTIVE_RUN", str(run))
-    value = create_system0(dict(progress_stride=1, provider_receipt_path=str(receipt)))
+    value = create_policy(dict(progress_stride=1, provider_receipt_path=str(receipt)))
     assert value is model and arguments == [dict(progress_stride=1)]
     assert (
         json.loads(receipt.read_text())["online_memory_class"]
@@ -178,14 +178,14 @@ def test_external_policy_port_preserves_model_and_pins_current_memory_type(
     )
     model.num_inference_steps = 50
     model.progress_stride = 2
-    create_system0(dict(progress_stride=1))
+    create_policy(dict(progress_stride=1))
     actual = json.loads((run / "loaded_model_receipt.json").read_text())
     assert actual["num_inference_steps"] == 50 and actual["progress_stride"] == 2
     model.model.init_frame_kv_config["recent_frame_offset"] = 4
     import pytest
 
     with pytest.raises(RuntimeError, match="recent8"):
-        create_system0(dict(progress_stride=1))
+        create_policy(dict(progress_stride=1))
 
 
 def test_source_entry_can_select_runtime_without_machine_specific_default(tmp_path):

@@ -84,7 +84,7 @@ class InteractionImages:
         episode = packet.get("episode_id")
         self.region_goal = (
             episode,
-            (packet.get("system05") or {}).get("current_subtask"),
+            (packet.get("monitor") or {}).get("current_subtask"),
         )
         known = set(self.sent) if episode == self.episode else set()
         self.available = {
@@ -276,8 +276,8 @@ class InteractionImages:
             and type(prior.get("low_ack")) is int
             and prior["low_ack"] < before["ack"]
             and type(prior.get("stage_index")) is int
-            and type((packet.get("system05") or {}).get("committed_idx")) is int
-            and prior["stage_index"] < packet["system05"]["committed_idx"]
+            and type((packet.get("monitor") or {}).get("committed_idx")) is int
+            and prior["stage_index"] < packet["monitor"]["committed_idx"]
         ):
             reference_acks.add(prior["low_ack"])
         else:

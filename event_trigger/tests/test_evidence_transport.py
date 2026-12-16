@@ -55,7 +55,7 @@ def public_receipt(p, visible, images, *, target=None, call_id="supplement-visib
 def transport(pending, monkeypatch):
     p = pending
     packet = read(p.event["input_path"])
-    packet["system0_proposal"] = dict(
+    packet["policy_proposal"] = dict(
         candidate_id="exact-candidate",
         command_hash="immutable-32-command-hash",
         commands=[[n, False] for n in range(32)],
@@ -155,8 +155,8 @@ def test_preparation_alone_cannot_stage_but_exact_public_text_and_image_can(tran
         p.event["decision_path"]
     ).exists()  # No native relay or physical action.
     assert (
-        read(p.event["input_path"])["system0_proposal"]
-        == p.view["input"]["system0_proposal"]
+        read(p.event["input_path"])["policy_proposal"]
+        == p.view["input"]["policy_proposal"]
     )
 
 

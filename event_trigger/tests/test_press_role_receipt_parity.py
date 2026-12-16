@@ -44,10 +44,10 @@ def test_schema_and_host_agree_on_effect_receipt(confirmed, coverage):
     s.publish("Check exact receipt coverage before handback")
     tools = composed_tools_double(s)
     ticket = DecisionTicket(tools.request, composition().tool_specs(hybrid_direct=True))
-    branch = ticket.branches["keep_system0"]
+    branch = ticket.branches["keep_policy"]
     needs_effect = coverage != "matched"
     assert ("press_actuation_steps" in branch["properties"]) == needs_effect
-    r = mixed_response(s, "keep_system0", 1)
+    r = mixed_response(s, "keep_policy", 1)
     r["evidence"] = evidence(s)
     if needs_effect:
         with pytest.raises(ValueError, match="observed effect ACKs"):
@@ -70,7 +70,7 @@ def test_effect_cannot_cross_owner_or_occurrence(confirmed, identity_field):
     ticket = DecisionTicket(
         composed_tools_double(s).request, composition().tool_specs(hybrid_direct=True)
     )
-    assert "press_actuation_steps" in ticket.branches["keep_system0"]["properties"]
+    assert "press_actuation_steps" in ticket.branches["keep_policy"]["properties"]
 
 
 @pytest.fixture
@@ -85,8 +85,8 @@ def unexpected_arm():
             if ack == 0
             else float(q[9]) + 0.004 * (i + 1),
         )
-        s._discard_system0_suffix()
-        s._prepare_fresh_system0_proposal()
+        s._discard_policy_suffix()
+        s._prepare_fresh_policy_proposal()
         s.publish("Actual right-arm candidate with provisional left intent")
         h.run_policy()
         assert s.task.take_action_cnt == 3

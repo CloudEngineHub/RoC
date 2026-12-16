@@ -3,7 +3,7 @@ name: robot-event-review
 description: Review initial goals, semantic transitions and progress events using current evidence and the outcome/intent gate.
 ---
 
-# System0 event review
+# Policy event review
 
 For initial_goal_review, follow [initial goal confirmation](initial-goal.md);
 no motion assessment is requested. For other events use the assessment offered
@@ -27,9 +27,9 @@ Use verify_completion only when the full instruction is evidenced. A terminal
 proposal can wait while useful motion executes.
 
 At an action cue, choose approve with explicit steps, or a correction/takeover
-permitted by the gate. keep_system0 is available for ordinary delegation when
+permitted by the gate. keep_policy is available for ordinary delegation when
 no action cue needs approval; it does not authorize an implicit action prefix.
 The shared escalation gate also applies at ordinary progress events. Exclusive recovery follows direct control and the completion/initial-joint/
-successor handoff protocol. System0.5 supplies stage text; the handoff skill also
+successor handoff protocol. The monitor supplies subtask text; the handoff skill also
 permits a bounded, explicitly recorded semantic correction after repeated
 unsuitable successor proposals. Always execute the committed current goal.

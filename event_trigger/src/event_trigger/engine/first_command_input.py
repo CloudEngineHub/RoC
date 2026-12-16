@@ -10,16 +10,16 @@ def model_view(packet):
     if source.get("initial_goal_review"):
         # The initial decision approves the goal, never a motion prefix.
         # Raw candidates remain linked from full_observation_path.
-        source.pop("system0_proposal", None)
+        source.pop("policy_proposal", None)
     result = contact_view(source)
-    proposal = result.get("system0_proposal")
+    proposal = result.get("policy_proposal")
     if (
         isinstance(proposal, dict)
         and proposal.get("injected_condition") is not None
-        and (proposal.get("injected_condition") == result.get("system05"))
+        and (proposal.get("injected_condition") == result.get("monitor"))
     ):
         proposal.pop("injected_condition", None)
-        proposal["condition_ref"] = "#/system05"
+        proposal["condition_ref"] = "#/monitor"
     experience = result.get("episode_experience") or {}
     if experience.get("policy_history_path") is not None and experience.get(
         "policy_history_path"
@@ -49,10 +49,10 @@ def model_view(packet):
         previous["after_eef_ref"] = "#/current_eef"
     event = result.get("supervisor_event") or {}
     replan = event.get("prefix_replan") or {}
-    for key in ("system05_before", "system05_after"):
-        if replan.get(key) is not None and replan[key] == result.get("system05"):
+    for key in ("monitor_before", "monitor_after"):
+        if replan.get(key) is not None and replan[key] == result.get("monitor"):
             replan.pop(key)
-            replan[key + "_ref"] = "#/system05"
+            replan[key + "_ref"] = "#/monitor"
     route = result.get("skill_route")
     if isinstance(route, dict):
         result["skill_route"] = {
@@ -70,13 +70,13 @@ def model_view(packet):
 
 
 def contact_view(packet):
-    proposal = packet.get("system0_proposal")
+    proposal = packet.get("policy_proposal")
     if not isinstance(proposal, dict) or not any(
         (k in proposal for k in ("actions_qpos", "eef_trajectory"))
     ):
         return packet
     result = deepcopy(packet)
-    proposal = result["system0_proposal"]
+    proposal = result["policy_proposal"]
     proposal.pop("actions_qpos", None)
     if proposal.get("eef_trajectory") and result.get("current_eef"):
         from .candidate_motion import candidate_motion_table

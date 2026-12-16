@@ -12,10 +12,10 @@ from test_successor_recurrence import (
 from test_successor_correction import choose
 
 
-@pytest.mark.parametrize("owner", ["system0", "gpt"])
+@pytest.mark.parametrize("owner", ["policy", "gpt"])
 def test_withdrawal_retains_goal_memory_owner_and_executed_interactions(owner):
     with transaction() as (session, tools):
-        if owner == "system0":
+        if owner == "policy":
             session.owner, session.takeover = owner, None
             tools._packet(
                 dict(result=None, packet=session.publish("Current stage reviewed"))

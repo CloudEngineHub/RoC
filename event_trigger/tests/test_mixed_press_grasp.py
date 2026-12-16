@@ -15,7 +15,7 @@ def mixed(tmp_path):
     s.task.ownrobot.state[[2, 9]] = 0.1
     s.task.ownrobot.state[[6, 13]] = 1.0
     s.native.last_obs = s.native.observation()
-    s._prepare_fresh_system0_proposal()
+    s._prepare_fresh_policy_proposal()
     for action in s.model.pending_actions:
         action[[2, 9]] = 0.1
         action[[6, 13]] = 1.0
@@ -107,7 +107,7 @@ def test_invalid_preparation_is_rejected_without_state_or_motion(mixed):
     with pytest.raises(ValueError, match="distinct arms"):
         with s.bind_operation_review(
             dict(
-                mode="keep_system0",
+                mode="keep_policy",
                 request_id=s.request_id,
                 press_arms=["left"],
                 press_preparation_arms=["right", "right"],
@@ -170,7 +170,7 @@ def test_generic_press_low_and_other_arm_closing_are_one_review():
             s.run_approved_policy(response)
         assert press_lowpoint.confirmed(s)["retreated"]
         assert s._mixed_grasp_scope()["goals"]["right"] == "acquire"
-        handback = mixed_response(s, "keep_system0", 1)
+        handback = mixed_response(s, "keep_policy", 1)
         handback["evidence"] = evidence(s)
         handback.pop("acquired_arms", None)
         with pytest.raises(ValueError, match="visually acquired"):

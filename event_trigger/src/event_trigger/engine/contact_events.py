@@ -11,25 +11,25 @@ class EventGatedContactSession(ContactHistoryDirectSession):
         return None
 
     def _fresh_pre_action_event(self):
-        before = len(self.system0_prefix_replans)
+        before = len(self.policy_prefix_replans)
         event = super()._fresh_pre_action_event()
-        if event and event["type"] == "SYSTEM0_PREFIX_REPLANNED_REVIEW":
+        if event and event["type"] == "POLICY_PREFIX_REPLANNED_REVIEW":
             event = None
-        if len(self.system0_prefix_replans) > before:
-            self.system0_prefix_replans[-1].update(
+        if len(self.policy_prefix_replans) > before:
+            self.policy_prefix_replans[-1].update(
                 gpt_review_trigger=None if event is None else event["type"],
-                resumed_normal_system0_without_review=event is None,
+                resumed_normal_policy_without_review=event is None,
             )
             write_json(
-                self.output / "system0_prefix_replans.json", self.system0_prefix_replans
+                self.output / "policy_prefix_replans.json", self.policy_prefix_replans
             )
         return event
 
     def run_until_event(self, *, request_id, reason, steps=None):
         if request_id != self.request_id:
             raise ValueError("Stale GPT response request_id")
-        if self.owner != "system0":
-            raise ValueError("SYSTEM0 execution prohibited while GPT owns the subtask")
+        if self.owner != "policy":
+            raise ValueError("Policy execution prohibited while GPT owns the subtask")
         evidence = (self.current_event or {}).get("closure_evidence") or (
             self.current_event or {}
         ).get("evidence", {})
@@ -37,11 +37,11 @@ class EventGatedContactSession(ContactHistoryDirectSession):
             evidence.get(key) for key in ("trends", "closures", "presses", "releases")
         ):
             raise ValueError(
-                "Choose SYSTEM0 prefix steps at an interaction review, or take over"
+                "Choose Policy prefix steps at an interaction review, or take over"
             )
-        limit = self._system0_prefix_max_steps(self.packet["remaining_steps"])
+        limit = self._policy_prefix_max_steps(self.packet["remaining_steps"])
         if steps is not None and (type(steps) is not int or not 1 <= steps <= limit):
-            raise ValueError(f"SYSTEM0 prefix steps must be an integer in [1,{limit}]")
+            raise ValueError(f"Policy prefix steps must be an integer in [1,{limit}]")
         # These identifiers come from host event construction, never the actor.
         # Validate the complete set before mutating approvals or dispatching.
         from event_trigger.policy_agent.robodojo.io import ControllerContractError
@@ -60,7 +60,7 @@ class EventGatedContactSession(ContactHistoryDirectSession):
                     )
                 cue_keys.append(tuple(key))
         self._approved_prefix_trends.update(cue_keys)
-        self._pending_system0_prefix = (
+        self._pending_policy_prefix = (
             None
             if steps is None
             else dict(
@@ -92,7 +92,7 @@ class EventGatedContactSession(ContactHistoryDirectSession):
                         closure = fresh.get("evidence")
                     if closure is not None:
                         prior["closure_evidence"] = closure
-                prior["prefix_replan"] = self.system0_prefix_replans[-1]
+                prior["prefix_replan"] = self.policy_prefix_replans[-1]
                 fresh = prior
             if fresh is None:
                 raise RuntimeError(
@@ -104,8 +104,8 @@ class EventGatedContactSession(ContactHistoryDirectSession):
 
     def publish(self, reason):
         packet = super().publish(reason)
-        packet["system0_prefix_contract"].update(
-            omitted_non_grasp_steps="ordinary SYSTEM0 until acquisition, reviewed press, semantic or progress event",
+        packet["policy_prefix_contract"].update(
+            omitted_non_grasp_steps="ordinary Policy until acquisition, reviewed press, semantic or progress event",
             prefix_end_review="only if a fresh candidate or state raises an event or an interaction window remains open",
             release_only_reviews=False,
             fixed_or_prefix_timer_reviews=False,
@@ -124,7 +124,7 @@ class EventGatedContactSession(ContactHistoryDirectSession):
         path = self.output / "combined_manifest.json"
         data = json.loads(path.read_text())
         data.update(
-            event_gated_system0_reviews=True,
+            event_gated_policy_reviews=True,
             release_only_reviews=False,
             fixed_or_prefix_timer_reviews=False,
             gripper_review="new acquisition; opening continues under the policy",
@@ -134,6 +134,6 @@ class EventGatedContactSession(ContactHistoryDirectSession):
 
     def _finish(self, reason, *, early_stop=False):
         result = super()._finish(reason, early_stop=early_stop)
-        result.update(event_gated_system0_reviews=True)
+        result.update(event_gated_policy_reviews=True)
         write_json(self.output / "result.json", result)
         return result

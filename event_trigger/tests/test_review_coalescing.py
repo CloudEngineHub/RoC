@@ -21,7 +21,7 @@ def approved(tmp_path):
     state = dict(committed_idx=3, current_subtask="Recover the required relation")
     return SimpleNamespace(
         output=tmp_path,
-        owner="system0",
+        owner="policy",
         owner_epoch=2,
         semantic_version=4,
         _chunk_serial=9,
@@ -29,7 +29,7 @@ def approved(tmp_path):
         model=SimpleNamespace(progress_stride=2),
         _trend_raw=[0.2] * 55,
         _condition_summary=lambda: deepcopy(state),
-        _pending_system0_prefix=dict(
+        _pending_policy_prefix=dict(
             start_step=100, requested_steps=24, source_chunk_serial=9
         ),
         _mixed_response=dict(
@@ -44,8 +44,8 @@ def approved(tmp_path):
             request_id="r",
             owner_epoch=2,
             semantic_version=4,
-            system05=state,
-            system0_proposal=dict(proposal_id="p"),
+            monitor=state,
+            policy_proposal=dict(proposal_id="p"),
             supervisor_event=dict(
                 type="PROGRESS_STAGNATION_REVIEW",
                 evidence=dict(
@@ -161,12 +161,12 @@ def test_numeric_monitor_keeps_pending_alarm_and_independent_event_scan(tmp_path
         "task",
         "packet",
         "_mixed_response",
-        "_pending_system0_prefix",
+        "_pending_policy_prefix",
     ):
         setattr(s, key, getattr(configured, key))
     s.semantic_version = 0
     s._chunk_serial = 9
-    s.packet.update(semantic_version=0, system05=s._condition_summary())
+    s.packet.update(semantic_version=0, monitor=s._condition_summary())
     # An unresolved same-family alarm must not get latched merely by coalescing.
     s._trend_latched.clear()
     s._trend_review_evidence = {}

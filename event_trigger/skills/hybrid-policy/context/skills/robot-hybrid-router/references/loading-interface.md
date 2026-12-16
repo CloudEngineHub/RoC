@@ -34,7 +34,7 @@ supplies reviewed_loading_execution for motion handoff. Claiming the final targe
 requires reconsidering feedback and geometry; bundled retreat waits for actual
 attainment. A historical own pose is a reference with its original provenance.
 
-For a press-only System0 stage, an actual at-target attempt and withdrawal with
+For a press-only policy stage, an actual at-target attempt and withdrawal with
 an unresolved earlier effect defaults to an offered accept_policy_transition for a suitable
 successor. Preserve policy_trusted/unverified provenance. A visible miss keeps
 the current occurrence open for recovery. Acquisition, Direct recovery

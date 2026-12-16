@@ -38,7 +38,7 @@ class PressRoutineTests(unittest.TestCase):
             entry_step_id=0,
             outcome_verified=False,
         )
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         s.publish("operator routine start")
         s._submission_event = lambda: (
             dict(
@@ -53,7 +53,7 @@ class PressRoutineTests(unittest.TestCase):
         s._progress_event = lambda: None
 
     def run_policy(self):
-        return self.s.run_mixed_keep(mixed_response(self.s, "keep_system0"))
+        return self.s.run_mixed_keep(mixed_response(self.s, "keep_policy"))
 
     def test_legacy_rule_config_executes_exact_candidate_without_any_eef(self):
         s = self.s
@@ -70,13 +70,13 @@ class PressRoutineTests(unittest.TestCase):
         self.assertEqual(
             out["packet"]["supervisor_event"]["type"], "PRESS_LOW_POINT_REVIEW"
         )
-        self.assertEqual([r["source"] for r in s._experience], ["SYSTEM0_POLICY"] * 3)
+        self.assertEqual([r["source"] for r in s._experience], ["POLICY_ACTION"] * 3)
         for actual, expected in zip(s.task.actuator_calls, original[:3]):
             self.assertEqual(actual.tolist(), expected.tolist())
         self.assertEqual(len(s.model.pending_actions), 29)
         self.assertNotIn("depth_extension_receipts", s._press_profile)
         self.assertFalse(s._press_profile["outcome_verified"])
-        self.assertEqual(s.owner, "system0")
+        self.assertEqual(s.owner, "policy")
         self.assertTrue(
             all(
                 len(r["before_images"]) == len(r["after_images"]) == 3
@@ -89,11 +89,11 @@ class PressRoutineTests(unittest.TestCase):
         s = self.s
         self.assertEqual(
             [(r["source"], r["start_step"], r["end_step"]) for r in s.segments],
-            [("SYSTEM0_POLICY", 0, 3)],
+            [("POLICY_ACTION", 0, 3)],
         )
         self.assertEqual(
             [(r["source"], r["start_tick"], r["end_tick"]) for r in s._policy_history],
-            [("SYSTEM0_POLICY", 0, 3)],
+            [("POLICY_ACTION", 0, 3)],
         )
         self.assertEqual(sum(r["executed_steps"] for r in s._policy_history), 3)
 
@@ -157,7 +157,7 @@ class PressRoutineTests(unittest.TestCase):
         packet["allowed_decisions"].append("accept_transition")
         routine.attach(s, packet)
         self.assertTrue(eligible(packet))
-        self.assertEqual(packet["press_execution_profile"]["source"], "SYSTEM0_POLICY")
+        self.assertEqual(packet["press_execution_profile"]["source"], "POLICY_ACTION")
         self.assertFalse(packet["press_execution_profile"]["automatic_depth_extension"])
         packet.pop("press_execution_profile")
         self.assertFalse(eligible(packet))
@@ -209,10 +209,10 @@ class PressRoutineTests(unittest.TestCase):
         s = self.s
         s.task.step_lim = 100
         s.model.pending_actions.clear()
-        s._system0_preview_prepared_for = None
+        s._policy_preview_prepared_for = None
         s._last_ingested_identity = None
         s.model.fixed_heights = lambda i, ack, q: (float(q[2]) - 0.0003 * (i + 1), 0.1)
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         s.publish("continuous ordinary descent")
         s._submission_event = lambda: (
             dict(type="SUBTASK_SUBMISSION_REVIEW", layer="SUBTASK", blocking=True)
@@ -223,7 +223,7 @@ class PressRoutineTests(unittest.TestCase):
         self.assertEqual(s.task.take_action_cnt, 90)
         self.assertEqual(len(s.reviews), 1)
         self.assertGreaterEqual(s.model.inference_count, 3)
-        self.assertTrue(all(e["source"] == "SYSTEM0_POLICY" for e in s._experience))
+        self.assertTrue(all(e["source"] == "POLICY_ACTION" for e in s._experience))
 
     def test_acquired_hand_opening_leaves_routine_policy_in_control(self):
         s = self.s

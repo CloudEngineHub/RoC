@@ -81,7 +81,7 @@ class ResidentModels:
                 raise RuntimeError("Resident reset retained episode binding: " + name)
         if getattr(model.conditioner, "_last_sent_frame", -1) != -1:
             raise RuntimeError(
-                "Resident System0.5 reset retained the previous source-frame cursor"
+                "Resident Monitor reset retained the previous source-frame cursor"
             )
         activate = getattr(model.conditioner, "enable_etg_language_gate", None)
         if callable(activate):

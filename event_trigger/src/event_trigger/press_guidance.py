@@ -1,8 +1,4 @@
-"""Select advisory loading guidance from public stage text or declared intent.
-
-System0.5 is the monitor semantic provider. Read its committed current subtask,
-not the task name, instruction, completed memory or an unaccepted successor.
-This text routing cannot declare arms, authorize motion or establish success.
+"""Select press guidance from the monitor's committed subtask or declared intent.
 """
 
 import re
@@ -19,9 +15,9 @@ _NEGATED = re.compile(
 
 
 def source(packet):
-    text = (packet.get("system05") or {}).get("current_subtask")
+    text = (packet.get("monitor") or {}).get("current_subtask")
     if isinstance(text, str) and _PRESS.search(text) and not _NEGATED.search(text):
-        return "system05_current_subtask"
+        return "monitor_current_subtask"
     scope = packet.get("mixed_control") or {}
     if (
         isinstance(packet.get("press_review"), dict)

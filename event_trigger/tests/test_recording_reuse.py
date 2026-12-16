@@ -20,9 +20,9 @@ from support import CAMERAS, session_double
 
 
 def execute_and_record(session):
-    before = session._system0_observation_snapshot()
-    row, event = session._execute_system0_step()
-    session._record_system0_step_experience(row, before)
+    before = session._policy_observation_snapshot()
+    row, event = session._execute_policy_step()
+    session._record_policy_step_experience(row, before)
     return event
 
 
@@ -45,7 +45,7 @@ class ObservationReuseTests(unittest.TestCase):
                     )
                     session.native.observation = session.native.raw_observation
                 session.native.last_obs = session.native.observation()
-                session._prepare_fresh_system0_proposal()
+                session._prepare_fresh_policy_proposal()
                 for _ in range(4):
                     execute_and_record(session)
                 # Semantic queries must still ingest exactly the same source frames.
@@ -96,7 +96,7 @@ class HistoryStorageTests(unittest.TestCase):
         with TemporaryDirectory() as temp:
             root = Path(temp)
             session = session_double(temp)
-            session._prepare_fresh_system0_proposal()
+            session._prepare_fresh_policy_proposal()
             CombinedSession.publish(session, "initial")
             (root / "launch_manifest.json").write_text(
                 json.dumps(dict(native_output=str(session.output)))
@@ -153,7 +153,7 @@ class HistoryStorageTests(unittest.TestCase):
     def test_failed_journal_append_recovers_ack_at_cleanup_boundary(self):
         with TemporaryDirectory() as temp:
             session = session_double(temp)
-            session._prepare_fresh_system0_proposal()
+            session._prepare_fresh_policy_proposal()
             CombinedSession.publish(session, "initial")
             journal = session.output / "experience/transitions.jsonl"
             journal.touch()
@@ -232,7 +232,7 @@ class HistoryStorageTests(unittest.TestCase):
     ):
         with TemporaryDirectory() as temp:
             session = session_double(temp)
-            session._prepare_fresh_system0_proposal()
+            session._prepare_fresh_policy_proposal()
             CombinedSession.publish(session, "initial")
             path = session.output / "experience/manifest.json"
             initial = path.read_bytes()
@@ -255,10 +255,10 @@ class HistoryStorageTests(unittest.TestCase):
     def test_cleanup_materializes_last_ack_even_without_a_final_review(self):
         with TemporaryDirectory() as temp:
             session = session_double(temp)
-            session._prepare_fresh_system0_proposal()
+            session._prepare_fresh_policy_proposal()
             execute_and_record(session)
             session.native.close = Mock()
-            with patch("event_trigger.bindings.release_system0"):
+            with patch("event_trigger.bindings.release_policy"):
                 session.close()
             manifest = json.loads(
                 (session.output / "experience/manifest.json").read_text()

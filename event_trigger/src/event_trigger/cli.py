@@ -17,7 +17,7 @@ def read_config(path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Persistent GPT hybrid policy with external system0/system0.5/environment interfaces"
+        description="RoC controller for the policy, monitor, and environment"
     )
     sub = parser.add_subparsers(dest="command", required=True)
     evaluation = sub.add_parser(
@@ -105,7 +105,7 @@ def main(argv=None):
             config = read_config(args.config)
             report["factories_importable"] = {
                 name: callable(bindings.factory(config[name]["factory"]))
-                for name in ("system0", "system05", "environment")
+                for name in ("policy", "monitor", "environment")
             }
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return
@@ -124,11 +124,11 @@ def main(argv=None):
     config = read_config(args.config)
     from .engine import episode_tools as adapter
 
-    options = config["system0"].get("options", {})
-    adapter.DEFAULT_RUN_DIR = Path(options.get("run_dir", "system0"))
-    adapter.DEFAULT_CHECKPOINT = Path(options.get("checkpoint_path", "system0"))
+    options = config["policy"].get("options", {})
+    adapter.DEFAULT_RUN_DIR = Path(options.get("run_dir", "policy"))
+    adapter.DEFAULT_CHECKPOINT = Path(options.get("checkpoint_path", "policy"))
     adapter.DEFAULT_PROGRESS_CONFIG = Path(
-        options.get("progress_run_config", "system05")
+        options.get("progress_run_config", "monitor")
     )
     agent = config.get("agent", {})
     decision_transport = agent.get("decision_transport", "completed_turn")

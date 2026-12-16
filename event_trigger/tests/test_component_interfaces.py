@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import unittest
 
 from event_trigger.bindings import (
-    System0Interface,
-    System05Interface,
+    PolicyInterface,
+    MonitorInterface,
     configure,
-    create_system0,
+    create_policy,
 )
 from event_trigger.reporting import tokens
 
@@ -253,7 +253,7 @@ print('ROBOT_REFERENCE_IMPORTS_OK')
             backend.step_count += 1
 
         backend.step = step
-        proxy = System0Interface(backend)
+        proxy = PolicyInterface(backend)
         self.assertIs(proxy.pending_actions, backend.pending_actions)
         original = proxy._record_observation
         proxy._record_observation = lambda value: calls.append(("replacement", value))
@@ -268,7 +268,7 @@ print('ROBOT_REFERENCE_IMPORTS_OK')
         proxy.step_count = 6
         self.assertEqual(backend.step_count, 6)
 
-    def test_system05_alias_changes_only_the_component_method_name(self):
+    def test_monitor_interface_preserves_provider_state(self):
         calls = []
         pending = dict(
             proposal_id="opaque-generated-id", candidate_subtask="Generated goal"
@@ -277,32 +277,32 @@ print('ROBOT_REFERENCE_IMPORTS_OK')
             pending_transition=pending,
             enable_transactional_monitor=lambda: calls.append("enable"),
         )
-        wrapped = System05Interface(raw)
-        wrapped.enable_transactional_system05()
+        wrapped = MonitorInterface(raw)
+        wrapped.enable_transactional_monitor()
         self.assertEqual(calls, ["enable"])
         self.assertIs(wrapped.pending_transition, pending)
         model = SimpleNamespace(conditioner=raw)
-        model_proxy = System0Interface(model)
+        model_proxy = PolicyInterface(model)
         self.assertIs(model_proxy.conditioner._backend, raw)
         replacement = SimpleNamespace(pending_transition=None)
-        model_proxy.conditioner = System05Interface(replacement)
+        model_proxy.conditioner = MonitorInterface(replacement)
         self.assertIs(model.conditioner, replacement)
 
     def test_different_model_cadence_is_rejected_before_initialization(self):
         config = {
             name: dict(factory="unavailable_module:create")
-            for name in ("system0", "system05", "environment")
+            for name in ("policy", "monitor", "environment")
         }
-        config["system0"]["options"] = dict(replan_steps=16)
+        config["policy"]["options"] = dict(replan_steps=16)
         configure(config)
         with self.assertRaisesRegex(ValueError, "replan_steps"):
-            create_system0(dict(replan_steps=32))
+            create_policy(dict(replan_steps=32))
 
     def test_explicit_denoise_50_and_stride_2_reach_the_same_provider(self):
         from unittest.mock import patch
-        from support import System0Double
+        from support import PolicyDouble
 
-        provider = System0Double()
+        provider = PolicyDouble()
         provider.progress_stride = 2
         provider.conditioner.enable_etg_language_gate = lambda: dict(
             mode="etg_first", numeric_stride=2, scheduled_language=False
@@ -310,19 +310,19 @@ print('ROBOT_REFERENCE_IMPORTS_OK')
         provider.sync_progress_source_history = lambda *args, **kwargs: None
         config = {
             name: dict(factory=name + ":create")
-            for name in ("system0", "system05", "environment")
+            for name in ("policy", "monitor", "environment")
         }
-        config["system0"]["options"] = dict(num_inference_steps=50, progress_stride=2)
+        config["policy"]["options"] = dict(num_inference_steps=50, progress_stride=2)
         configure(config)
         received = []
 
         def lookup(locator):
-            if locator == "system0:create":
+            if locator == "policy:create":
                 return lambda arguments: received.append(arguments) or provider
-            return lambda *, system0, options: system0.conditioner
+            return lambda *, policy, options: policy.conditioner
 
         with patch("event_trigger.bindings.factory", side_effect=lookup):
-            model = create_system0(dict(num_inference_steps=10, replan_steps=32))
+            model = create_policy(dict(num_inference_steps=10, replan_steps=32))
         self.assertIs(model._backend, provider)
         self.assertEqual(received[0]["num_inference_steps"], 50)
         self.assertEqual(received[0]["progress_stride"], 2)
@@ -336,16 +336,16 @@ print('ROBOT_REFERENCE_IMPORTS_OK')
                 with self.subTest(value=value, configured=configured):
                     config = {
                         name: dict(factory="unavailable_module:create")
-                        for name in ("system0", "system05", "environment")
+                        for name in ("policy", "monitor", "environment")
                     }
-                    config["system0"]["options"] = (
+                    config["policy"]["options"] = (
                         dict(num_inference_steps=value) if configured else {}
                     )
                     configure(config)
                     arguments = {} if configured else dict(num_inference_steps=value)
                     with patch("event_trigger.bindings.factory") as factory:
                         with self.assertRaisesRegex(ValueError, "num_inference_steps"):
-                            create_system0(arguments)
+                            create_policy(arguments)
                         factory.assert_not_called()
 
     def bind_test_provider(self, provider, **options):
@@ -353,24 +353,24 @@ print('ROBOT_REFERENCE_IMPORTS_OK')
 
         config = {
             name: dict(factory=name + ":create")
-            for name in ("system0", "system05", "environment")
+            for name in ("policy", "monitor", "environment")
         }
-        config["system0"]["options"] = options
+        config["policy"]["options"] = options
         configure(config)
 
         def lookup(locator):
-            if locator == "system0:create":
+            if locator == "policy:create":
                 return lambda arguments: provider
-            return lambda *, system0, options: system0.conditioner
+            return lambda *, policy, options: policy.conditioner
 
         with patch("event_trigger.bindings.factory", side_effect=lookup):
-            return create_system0({})
+            return create_policy({})
 
     def test_default_binding_activates_etg_gate_on_the_shared_provider(self):
         from unittest.mock import Mock
-        from support import System0Double
+        from support import PolicyDouble
 
-        provider = System0Double()
+        provider = PolicyDouble()
         receipt = dict(mode="etg_first", numeric_stride=1, scheduled_language=False)
         provider.conditioner.enable_etg_language_gate = Mock(return_value=receipt)
         model = self.bind_test_provider(provider)
@@ -382,9 +382,9 @@ print('ROBOT_REFERENCE_IMPORTS_OK')
 
     def test_binding_rejects_unconfirmed_protocol_and_closes_worker(self):
         from unittest.mock import Mock
-        from support import System0Double
+        from support import PolicyDouble
 
-        provider = System0Double()
+        provider = PolicyDouble()
         provider.conditioner.enable_etg_language_gate = Mock(return_value={})
         provider.conditioner.close = Mock()
         with self.assertRaisesRegex(RuntimeError, "did not confirm ETG-first"):
@@ -393,9 +393,9 @@ print('ROBOT_REFERENCE_IMPORTS_OK')
 
     def test_stride_two_requires_matching_model_worker_and_history_sync(self):
         from unittest.mock import Mock
-        from support import System0Double
+        from support import PolicyDouble
 
-        provider = System0Double()
+        provider = PolicyDouble()
         provider.progress_stride = 2
         provider.sync_progress_source_history = Mock()
         receipt = dict(mode="etg_first", numeric_stride=2, scheduled_language=False)
@@ -416,18 +416,18 @@ print('ROBOT_REFERENCE_IMPORTS_OK')
                 configure(
                     {
                         name: dict(factory="unavailable_module:create")
-                        for name in ("system0", "system05", "environment")
+                        for name in ("policy", "monitor", "environment")
                     }
                 )
                 with self.assertRaisesRegex(ValueError, "progress_stride"):
-                    create_system0(dict(progress_stride=value))
+                    create_policy(dict(progress_stride=value))
 
     def test_periodic_language_override_is_rejected_before_model_loading(self):
         config = {
             name: dict(factory="unavailable_module:create")
-            for name in ("system0", "system05", "environment")
+            for name in ("policy", "monitor", "environment")
         }
-        config["system05"]["language_generation"] = "cadence8"
+        config["monitor"]["language_generation"] = "cadence8"
         with self.assertRaisesRegex(
             ValueError, "language_generation must be etg_first"
         ):
@@ -493,16 +493,16 @@ class Worker:
         assert (self.agent/'context/skills/robot-direct-control/references/control/SKILL.md').is_file()
         assert not (self.agent/'context/direct_policy.md').exists()
         assert (self.agent/'context/skills/robot-grasp-mix/gate.md').is_file()
-        assert 'system05' in (self.agent/'workspace.json').read_text() or 'policy_history' in (self.agent/'workspace.json').read_text()
+        assert 'monitor' in (self.agent/'workspace.json').read_text() or 'policy_history' in (self.agent/'workspace.json').read_text()
     def run(self,rollout):
-        assert rollout.phase=='start' and rollout.session.owner=='system0'
+        assert rollout.phase=='start' and rollout.session.owner=='policy'
         assert rollout.session.model is None
         assert rollout.session.require_initial_joint_return
-        assert rollout.session.system0_review_prefix==32
+        assert rollout.session.policy_review_prefix==32
     def close(self):pass
 with TemporaryDirectory() as name:
     root=Path(name);auth=root/'synthetic-auth.json';auth.write_text('{}')
-    bindings.configure({n:{'factory':'not_loaded:create'} for n in ('system0','system05','environment')})
+    bindings.configure({n:{'factory':'not_loaded:create'} for n in ('policy','monitor','environment')})
     sys.argv=['launch','--role-file',str(SKILL_ROOT/'SKILL.md'),
         '--output',str(root/'episode'),'--jail',str(root/'runtime'),'--seed','7','--episode-index','7',
         '--task','synthetic_task','--model','gpt-6.1-sol','--effort','xhigh','--auth-file',str(auth)]

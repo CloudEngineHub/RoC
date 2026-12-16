@@ -20,7 +20,7 @@ class ApprovedPolicyTests(unittest.TestCase):
 
     def prepare(self):
         s = self.s
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         s._next_event = s._operation_event()
         return s.publish("current interaction candidate")
 
@@ -37,7 +37,7 @@ class ApprovedPolicyTests(unittest.TestCase):
             ticket.branches["approve"]["properties"]["steps"]["maximum"], 32
         )
         self.assertNotIn("student", ticket.branches)
-        self.assertNotIn("keep_system0", ticket.branches)
+        self.assertNotIn("keep_policy", ticket.branches)
         decision = {
             k: v
             for k, v in mixed_response(s, "approve", 32).items()
@@ -50,12 +50,12 @@ class ApprovedPolicyTests(unittest.TestCase):
         np.testing.assert_array_equal(s.task.actuator_calls, original)
         self.assertEqual((s.task.take_action_cnt, s.model.inference_count), (32, 2))
         self.assertNotEqual(
-            reply["packet"]["system0_proposal"]["proposal_id"], response["proposal_id"]
+            reply["packet"]["policy_proposal"]["proposal_id"], response["proposal_id"]
         )
         self.assertIsNotNone(s._mixed_grasp_scope())
         self.assertEqual(s._policy_history[-1]["response"]["mode"], "approve")
         self.assertEqual(s.action_reviews[-1]["decision"], "approve")
-        self.assertEqual({r["source"] for r in s._experience}, {"SYSTEM0_POLICY"})
+        self.assertEqual({r["source"] for r in s._experience}, {"POLICY_ACTION"})
         with self.assertRaises(ValueError):
             s.run_approved_policy(response)
         self.assertEqual(len(s.task.actuator_calls), 32)
@@ -66,7 +66,7 @@ class ApprovedPolicyTests(unittest.TestCase):
         original = deepcopy(list(s.model.pending_actions))
         s.run_approved_policy(mixed_response(s, "approve", 20))
         np.testing.assert_array_equal(s.task.actuator_calls, original[:20])
-        receipt = s.system0_prefix_replans[-1]
+        receipt = s.policy_prefix_replans[-1]
         self.assertEqual(
             (receipt["discarded_suffix"], receipt["native_actions_during_replan"]),
             (12, 0),
@@ -106,7 +106,7 @@ class ApprovedPolicyTests(unittest.TestCase):
         self.assertEqual(s.task.take_action_cnt, before + 32)
         self.assertEqual(len(s.reviews), before_reviews + 1)
         self.assertEqual(s.action_reviews[-1]["executed_steps"], 32)
-        self.assertEqual(s.system0_prefix_replans[-1]["discarded_suffix"], 0)
+        self.assertEqual(s.policy_prefix_replans[-1]["discarded_suffix"], 0)
         self.assertEqual(
             s._mixed_grasp_scope()["entry_step_id"], scope["entry_step_id"]
         )
@@ -141,7 +141,7 @@ class ApprovedPolicyTests(unittest.TestCase):
                 self.assertEqual(s.task.take_action_cnt - before, steps)
                 self.assertEqual(s.model.inference_count, inferences + 1)
                 self.assertNotEqual(
-                    s.packet["system0_proposal"]["proposal_id"], response["proposal_id"]
+                    s.packet["policy_proposal"]["proposal_id"], response["proposal_id"]
                 )
                 self.assertIsNotNone(s._mixed_grasp_scope())
 
@@ -219,7 +219,7 @@ class ApprovedPolicyTests(unittest.TestCase):
         s.task.ownrobot.state[[6, 13]] = [0.08, 1.0]
         s.native.last_obs = s.native.observation()
         s._acquired_grasp_arms.add("left")
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for i, action in enumerate(s.model.pending_actions):
             action[[6, 13]] = [0.08 if i < 8 else 0.8, 1.0]
         self.assertIsNone(s._operation_event())

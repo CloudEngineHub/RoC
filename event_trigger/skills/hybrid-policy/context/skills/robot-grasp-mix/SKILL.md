@@ -26,7 +26,7 @@ handoff, judge its current target or stage. A placement goal is assessed from
 the scene at its ordinary handoff or terminal decision.
 
 Use interaction_outcome to combine an observed old result with the next action.
-keep_system0 preserves the canonical stage. Whole-stage completion additionally
+keep_policy preserves the canonical stage. Whole-stage completion additionally
 requires all of that stage's clauses and follows the supplied handoff method.
 A premature successor can stay uncommitted while current-goal motion continues;
 no separate confirmation or wait decision is needed.

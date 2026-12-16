@@ -180,7 +180,7 @@ class EpisodeHistoryContext:
         for index, _, previous in packets:
             step = previous["step_id"]
             bucket = step // self.older_stride
-            stage = (previous.get("system05") or {}).get("committed_idx")
+            stage = (previous.get("monitor") or {}).get("committed_idx")
             # Preserve original instruction introductions, rather than injecting
             # their bodies again on each new request after an old group retires.
             if (
@@ -230,7 +230,7 @@ class EpisodeHistoryContext:
         # an evidence reference. Resolve references only from this episode.
         semantic_stages = set()
         for index, _, old in packets:
-            state = resolve(old.get("system05") or {}, index)
+            state = resolve(old.get("monitor") or {}, index)
             stage = state.get("instance_id", state.get("committed_idx"))
             if stage is not None and stage not in semantic_stages:
                 keep.add(index)

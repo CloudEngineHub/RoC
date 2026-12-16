@@ -35,9 +35,9 @@ def test_same_subtask_survives_review_count_owner_and_input_thresholds(
     )
     same = d.assign(root, event(root, 1, owner="gpt"))
     assert same["reuse_worker"] and same["worker_id"] == first["worker_id"]
-    next_event = event(root, 2, owner="system0")
+    next_event = event(root, 2, owner="policy")
     packet = d.read(next_event["input_path"])
-    packet["system05"]["instance_id"] = "stage_1"
+    packet["monitor"]["instance_id"] = "stage_1"
     atomic(next_event["input_path"], packet)
     next_event["input_sha256"] = d.sha(next_event["input_path"])
     atomic(root / "current_event.json", next_event)
@@ -89,7 +89,7 @@ def test_only_post_commit_complete_outcome_and_successor_releases_old_worker(
         dict(worker_id="worker-0000", worker_thread_id="actual-worker"),
     )
     atomic(
-        directory / "view.json", dict(input=dict(system05=dict(instance_id="stage_0")))
+        directory / "view.json", dict(input=dict(monitor=dict(instance_id="stage_0")))
     )
     monkeypatch.setenv("CODEX_THREAD_ID", "actual-worker")
     assert d.await_next(root, "worker-0000", ev["event_id"])["subtask_complete"]
@@ -107,7 +107,7 @@ def test_current_goal_repair_changes_semantic_version_without_ending_subtask(
     def owned(n, instance, index):
         value = event(root, n)
         packet = d.read(value["input_path"])
-        packet["system05"].update(instance_id=instance, committed_idx=index)
+        packet["monitor"].update(instance_id=instance, committed_idx=index)
         atomic(value["input_path"], packet)
         value["input_sha256"] = d.sha(value["input_path"])
         atomic(root / "current_event.json", value)
@@ -180,7 +180,7 @@ def test_cross_subtask_details_stay_on_disk_and_current_stage_history_is_preserv
     notes.write_text("".join(rows))
     atomic(root / "delegation/active_worker.json", {})
     memory = d.acknowledged_memory(
-        root, dict(step_id=24, system05=dict(instance_id="current"))
+        root, dict(step_id=24, monitor=dict(instance_id="current"))
     )
     summaries = memory["completed_subtask_keys"]
     assert len(summaries) == 14  # Repeated labels retain their ordered occurrences.
@@ -201,7 +201,7 @@ def test_cross_subtask_details_stay_on_disk_and_current_stage_history_is_preserv
     assert len(memory["correction_index"]) == 4
     atomic(root / "delegation/active_worker.json", dict(memory_through=24))
     delta = d.acknowledged_memory(
-        root, dict(step_id=24, system05=dict(instance_id="current"))
+        root, dict(step_id=24, monitor=dict(instance_id="current"))
     )
     assert delta["entries"] == [] and delta["new_acknowledgments"] == []
     assert "completed_subtask_keys" not in delta
@@ -216,7 +216,7 @@ def test_identical_text_committed_occurrences_always_get_distinct_workers(
     for occurrence in range(3):
         value = event(root, occurrence)
         packet = d.read(value["input_path"])
-        packet["system05"].update(
+        packet["monitor"].update(
             current_subtask="Press the same button once.",
             instance_id=f"s{occurrence}_idx{occurrence}",
             committed_idx=occurrence,

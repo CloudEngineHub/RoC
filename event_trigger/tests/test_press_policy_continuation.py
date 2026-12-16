@@ -21,13 +21,13 @@ from support import mixed_response, composition
 def state():
     cycles = {"right": dict(start=0, low=1, low_z=0.47, end=2, after=2)}
     packet = dict(
-        owner="system0",
+        owner="policy",
         step_id=2,
         remaining_steps=30,
         press_review=dict(states={"right": "unloaded"}),
         mixed_control=dict(goals={"left": "press"}),
         current_eef={"left": pose(0.5), "right": pose(0.5)},
-        system0_proposal=dict(
+        policy_proposal=dict(
             proposal_id="exact",
             execution_limit=32,
             eef_trajectory=[{"left": pose(0.49), "right": pose(0.48)}],
@@ -96,7 +96,7 @@ def test_policy_permission_does_not_authorize_other_motion_or_missing_receipts(f
     elif fault == "unexecuted":
         cycles["right"]["low"] = 0
     elif fault == "no_candidate":
-        packet.pop("system0_proposal")
+        packet.pop("policy_proposal")
     elif fault == "fake_outcome":
         response["interaction_outcome"] = {"press_actuation_steps": {"right": 1}}
     elif fault == "empty_outcome":
@@ -117,7 +117,7 @@ def test_undeclared_actual_unloaded_arm_keeps_its_bound():
     response["press_actions"] = {"left": "load", "right": "inspect"}
     with pytest.raises(ValueError):
         validate(cycles, packet, response)
-    packet["system0_proposal"]["eef_trajectory"][0]["right"] = pose(0.501)
+    packet["policy_proposal"]["eef_trajectory"][0]["right"] = pose(0.501)
     validate(cycles, packet, response)
 
 

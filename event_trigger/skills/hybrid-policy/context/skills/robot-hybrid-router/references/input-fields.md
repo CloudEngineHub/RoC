@@ -18,7 +18,7 @@ never replay the retired approval or infer an ACK from it. Actual semantic state
 NOTES and executed history remain authoritative. Native host contract errors
 still end the attempt and are not repaired by guessing missing fields.
 
-`system0_proposal.candidate_full_motion_table` contains every valid candidate
+`policy_proposal.candidate_full_motion_table` contains every valid candidate
 command as an array, ordered exactly by `candidate_motion_columns`. The first
 columns identify the action and queue index; the remaining columns give left
 then right native-EEF/nominal-center motion in integer micrometres, world rotation
@@ -30,7 +30,7 @@ execution remain unchanged. The full bound raw candidate remains at proposal_pat
 display layout never changes which exact commands a prefix executes.
 
 Every decision uses one episode_id/request_id/step_id/owner binding. Current
-high, left-wrist and right-wrist RGB, measured robot state and System0.5 state refer
+high, left-wrist and right-wrist RGB, measured robot state and monitor state refer
 to that snapshot. Historical RGB carries its actual before/after step and
 camera identity; it is never relabeled as current. Keep raw RGB paths
 available when previews lose detail. Left wrist belongs to the left arm even
@@ -92,7 +92,7 @@ at workspace.json.robot_reference_path; the root skill defines evidence boundari
 | Block | Contents and meaning |
 | --- | --- |
 | binding | Episode, request, actual step, owner and control phase |
-| goal | Native instruction, exact System0.5 text, instance/version and factual completed memory |
+| goal | Native instruction, exact monitor output, instance/version and factual completed memory |
 | current | Three labeled current RGB references, own measured EEF and robot state; direct's `measured_finger_joints_m` gives actual finger travel, independently of the opening command |
 | last_execution | Source, before/requested/measured EEF, requested/executed ACKs, remaining target error and tracking status |
 | history | `history_path`: chronological public action decisions; `episode_experience.manifest_path`: complete executed RGB/action/ACK/EEF records through the current step |
@@ -164,7 +164,7 @@ an earlier evidence path or rule remains available.
 
 ## History and working memory
 
-System0, mixed and direct share the same raw before/action/after representation:
+Policy, mixed and direct share the same raw before/action/after representation:
 source, actual ACK interval and duration, actual 14D command, measured before/
 after robot state and EEF, and matched before/after RGB. Unexecuted chunks are
 stored separately as candidates, not experience. Do not interpret old absolute

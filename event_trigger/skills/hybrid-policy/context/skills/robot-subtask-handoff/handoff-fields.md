@@ -12,11 +12,11 @@ clearance and the shared contract's task-relevant spatial relations. A completed
 local grasp or correct ordering alone need not complete a placement stage.
 
 After exclusive direct recovery, use return_initial_joints and verify the
-measured episode-start joints within .003 rad before handing back to System0.
+measured episode-start joints within .003 rad before handing control back to the policy.
 This is a handback prerequisite, not a prerequisite for a nonphysical successor
 query or terminal verification. Preserve the goal's required final state while
 checking completion; do not release a required hold or undo an achieved relation
-merely to reset the robot. System0-owned completion needs no such return.
+merely to reset the robot. Policy-owned completion needs no such return.
 
 When a valid pending_transition is already visible and suitable, choose
 accept_transition: confirm completion, approve that exact successor, and supply
@@ -28,9 +28,9 @@ or ask for a second approval of this unchanged evidence.
 If the mixed interaction and whole stage are both complete, include its actual
 acquired_arms/press_actuation_steps and assessment in this same decision. The old
 candidate is discarded; it is not approved for execution by semantic acceptance.
-If only the interaction is complete, keep_system0 retains the current stage.
+If only the interaction is complete, keep_policy retains the current stage.
 
-Use accept_policy_transition at an ordinary System0 handoff when the sole
+Use accept_policy_transition at an ordinary policy handoff when the sole
 uncertainty is an unobservable earlier effect and the proposed successor fits.
 Inside a press interaction, the host also binds the actual descent and retreat. It preserves the ordered occurrence
 with policy_trusted/unverified provenance (releasing the old worker only in
@@ -49,7 +49,7 @@ object relations. Judge current-stage completion against its committed goal,
 and the successor against the remaining instruction. An actionable successor can
 be preparation: retreat, staging or reorientation may enable later work without
 finishing the overall task. Preserve required held objects and achieved relations;
-System0 stage motion is distinct from Direct handback's joint-return procedure.
+Policy stage motion is distinct from Direct handback's joint-return procedure.
 In the existing reason/evidence, ground rejection in an unfinished current-stage
 requirement or a concrete conflict with required state/order. An unfinished
 overall goal alone does not invalidate a useful intermediate successor. Semantic
@@ -92,7 +92,7 @@ concise next goal supported by instruction, RGB and same-episode facts. Preserve
 stage granularity: correct the unsuitable next stage rather than replacing it
 with all remaining work. Add no motion advice or unevidenced completion. Do not add a
 required executing arm absent from the native instruction. The host
-commits this correction and completed memory into System0.5 together.
+commits the correction and completed history to the monitor together.
 An unchanged rejected actionable successor stays blocked; do not accept it merely
 because retries are exhausted.
 

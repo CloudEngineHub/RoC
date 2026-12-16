@@ -33,7 +33,7 @@
       "file": "src/event_trigger/adapters/policy.py",
       "classes": [],
       "functions": [
-        "create_system0"
+        "create_policy"
       ]
     },
     {
@@ -52,21 +52,20 @@
       "file": "src/event_trigger/bindings.py",
       "classes": [
         "ComponentInterface",
-        "System05Interface",
-        "System0Interface"
+        "MonitorInterface",
+        "PolicyInterface"
       ],
       "functions": [
-        "backend_name",
         "factory",
         "configure",
         "python_paths",
         "prepare_environment",
         "configuration",
-        "attached_system05",
-        "create_system0",
-        "_create_system0",
-        "reset_system0",
-        "release_system0",
+        "attached_monitor",
+        "create_policy",
+        "_create_policy",
+        "reset_policy",
+        "release_policy",
         "create_environment"
       ]
     },
@@ -323,7 +322,7 @@
       ],
       "functions": [
         "requires_action_prefix",
-        "system0_decisions"
+        "policy_decisions"
       ]
     },
     {
@@ -624,7 +623,7 @@
       "module": "event_trigger.engine.successor_transactions",
       "file": "src/event_trigger/engine/successor_transactions.py",
       "classes": [
-        "System05SuccessorDirectSession"
+        "MonitorSuccessorDirectSession"
       ],
       "functions": [
         "successor_content",
@@ -777,13 +776,13 @@
       "module": "event_trigger.interfaces",
       "file": "src/event_trigger/interfaces.py",
       "classes": [
-        "System0",
-        "System05",
+        "Policy",
+        "Monitor",
         "Environment"
       ],
       "functions": [
-        "check_system0",
-        "check_system05"
+        "check_policy",
+        "check_monitor"
       ]
     },
     {

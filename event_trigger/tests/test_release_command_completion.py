@@ -50,14 +50,14 @@ class ReleaseCommandCompletionTests(unittest.TestCase):
         )
         self.assertIn("approve", packet["allowed_decisions"])
         for mode in (
-            "keep_system0",
+            "keep_policy",
             "complete_subtask",
             "accept_transition",
             "verify_completion",
         ):
             self.assertNotIn(mode, packet["allowed_decisions"])
         DecisionTicket(packet, composition().tool_specs(hybrid_direct=True))
-        response = mixed_response(self.s, "keep_system0")
+        response = mixed_response(self.s, "keep_policy")
         response.update(
             evidence=evidence(self.s), release_outcomes={"left": "released"}
         )
@@ -76,7 +76,7 @@ class ReleaseCommandCompletionTests(unittest.TestCase):
         self.assertEqual(
             packet["mixed_control"]["release_handback_options"], {"left": ["released"]}
         )
-        self.assertIn("keep_system0", packet["allowed_decisions"])
+        self.assertIn("keep_policy", packet["allowed_decisions"])
         # Mechanical eligibility never commits an object outcome or stage.
         self.assertIsNotNone(self.s._mixed_grasp)
         self.assertFalse(self.s.finished)
@@ -113,7 +113,7 @@ class ReleaseCommandCompletionTests(unittest.TestCase):
         self.assertEqual(
             packet["mixed_control"]["release_handback_options"], {"left": ["retained"]}
         )
-        self.assertIn("keep_system0", packet["allowed_decisions"])
+        self.assertIn("keep_policy", packet["allowed_decisions"])
 
     def test_successor_and_terminal_share_the_same_mechanical_gate(self):
         for terminal in (False, True):

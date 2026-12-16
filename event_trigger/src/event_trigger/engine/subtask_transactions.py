@@ -17,7 +17,7 @@ from event_trigger.engine.event_session import EventDrivenSession, brief
 
 
 class SubtaskCommitSession(EventDrivenSession):
-    """System05 proposal/commit arbiter implementing the subtask lifecycle protocol."""
+    """Monitor proposal/commit arbiter implementing the subtask lifecycle protocol."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(
@@ -38,15 +38,15 @@ class SubtaskCommitSession(EventDrivenSession):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest.update(
             {
-                "schema": "system0_gpt_subtask_commit.v2",
-                "supervisor_schedule": "NORMAL: review only pending System05 subtask submissions; RECOVERY: review at complete System0 chunk boundaries",
-                "semantic_supervision": "transactional System05 propose/commit; observation cursor advances while semantic state remains committed",
+                "schema": "policy_gpt_subtask_commit.v2",
+                "supervisor_schedule": "NORMAL: review only pending Monitor subtask submissions; RECOVERY: review at complete Policy chunk boundaries",
+                "semantic_supervision": "transactional Monitor propose/commit; observation cursor advances while semantic state remains committed",
                 "pregrasp_review": {"enabled": False},
                 "recovery_protocol": {
                     "entry": "GPT veto/defer at SUBTASK_SUBMISSION_REVIEW",
-                    "student_review_unit": "one complete remaining/full System0 chunk",
+                    "student_review_unit": "one complete remaining/full Policy chunk",
                     "exit": "atomic approval and commit of the pending successor subtask",
-                    "after_exit": "no chunk GPT reviews until the next System05 submission",
+                    "after_exit": "no chunk GPT reviews until the next Monitor submission",
                 },
                 "unrecoverable_visual_rule": "stop when an object visibly leaves the table/workspace and is absent from all views without carriage evidence",
             }
@@ -56,7 +56,7 @@ class SubtaskCommitSession(EventDrivenSession):
         packet["pending_transition"] = None
         packet["subtask_intervention"] = "transactional propose/commit authority"
         packet["allowed_decisions"] = [
-            "continue_system0_until_subtask_submission",
+            "continue_policy_until_subtask_submission",
             "stop_unrecoverable",
         ]
         self._rewrite_packet(packet)
@@ -94,14 +94,14 @@ class SubtaskCommitSession(EventDrivenSession):
             ]
         elif self._recovery_active:
             packet["allowed_decisions"] = [
-                "continue_one_system0_chunk",
+                "continue_one_policy_chunk",
                 "gpt_eef",
                 "approve_subtask_commit",
                 "stop_unrecoverable",
             ]
         else:
             packet["allowed_decisions"] = [
-                "continue_system0_until_subtask_submission",
+                "continue_policy_until_subtask_submission",
                 "stop_unrecoverable",
             ]
         packet["control_phase"] = (
@@ -160,22 +160,22 @@ class SubtaskCommitSession(EventDrivenSession):
             )
         self._record_review(
             request_id=request_id,
-            decision="continue_one_system0_chunk"
+            decision="continue_one_policy_chunk"
             if self._recovery_active
-            else "continue_system0_until_subtask_submission",
+            else "continue_policy_until_subtask_submission",
             reason=reason,
         )
         start = int(self.task.take_action_cnt)
         if self._recovery_active and (not self.model.pending_actions):
-            self._prepare_fresh_system0_proposal()
+            self._prepare_fresh_policy_proposal()
         recovery_budget = (
             len(self.model.pending_actions) if self._recovery_active else None
         )
         if self._recovery_active and (not recovery_budget):
-            raise RuntimeError("Recovery chunk has no System0 proposal")
+            raise RuntimeError("Recovery chunk has no Policy proposal")
         segment = {
             "segment": len(self.segments),
-            "source": "SYSTEM0_POLICY",
+            "source": "POLICY_ACTION",
             "intervention_layer": None,
             "start_step": start,
             "requested_steps": recovery_budget
@@ -188,18 +188,18 @@ class SubtaskCommitSession(EventDrivenSession):
         }
         event = None
         while not self._terminal() and event is None:
-            (row, candidate_event) = self._execute_system0_step()
+            (row, candidate_event) = self._execute_policy_step()
             segment["steps"].append(row)
             if self._recovery_active:
                 if len(segment["steps"]) >= int(recovery_budget):
                     if not self.model.pending_actions:
-                        self._prepare_fresh_system0_proposal()
+                        self._prepare_fresh_policy_proposal()
                     event = {
                         "type": "RECOVERY_CHUNK_REVIEW",
                         "layer": "ACTION",
                         "blocking": True,
                         "evidence": {
-                            "executed_system0_actions": len(segment["steps"]),
+                            "executed_policy_actions": len(segment["steps"]),
                             "pending_transition": self._pending_transition(),
                             "next_chunk_actions": len(self.model.pending_actions),
                         },
@@ -257,7 +257,7 @@ class SubtaskCommitSession(EventDrivenSession):
 
     def _replan_from_ingested_observation(self, condition) -> None:
         """Replan after commit when proposal preview already ingested this frame."""
-        if self.model.pending_actions or self._system0_preview_prepared_for is not None:
+        if self.model.pending_actions or self._policy_preview_prepared_for is not None:
             raise RuntimeError(
                 "Replan-from-ingested requires an empty unprepared queue"
             )
@@ -293,7 +293,7 @@ class SubtaskCommitSession(EventDrivenSession):
             raise RuntimeError("Replan preview failed to capture one action")
         self.model.step_count = before_model
         self.model.pending_actions.appendleft(action)
-        self._system0_preview_prepared_for = (before_native, before_model)
+        self._policy_preview_prepared_for = (before_native, before_model)
         self._discarded_prepared_observation = False
 
     def approve_subtask_commit(self, *, request_id: str, reason: str) -> dict[str, Any]:
@@ -303,7 +303,7 @@ class SubtaskCommitSession(EventDrivenSession):
         self._record_review(
             request_id=request_id, decision="approve_subtask_commit", reason=reason
         )
-        discarded = self._discard_system0_suffix()
+        discarded = self._discard_policy_suffix()
         ingested_current = bool(self._discarded_prepared_observation)
         self._sync_semantic_source_history()
         condition = self.model.commit_pending_subtask_transition(
@@ -313,7 +313,7 @@ class SubtaskCommitSession(EventDrivenSession):
         if ingested_current:
             self._replan_from_ingested_observation(condition)
         else:
-            self._prepare_fresh_system0_proposal()
+            self._prepare_fresh_policy_proposal()
         previous_subtask = self._recovery_subtask or pending["from_subtask"]
         self._recovery_active = False
         self._recovery_started_step = None
@@ -325,7 +325,7 @@ class SubtaskCommitSession(EventDrivenSession):
             "step_after": int(self.task.take_action_cnt),
             "native_success_after": bool(self.task.eval_success),
             "proposal_id": pending["proposal_id"],
-            "discarded_system0_suffix": discarded,
+            "discarded_policy_suffix": discarded,
             "from_subtask": previous_subtask,
             "to_subtask": str(condition.current_subtask),
             "committed_idx": int(condition.planner_committed_idx),
@@ -366,7 +366,7 @@ class SubtaskCommitSession(EventDrivenSession):
     def _finish(self, reason: str, *, early_stop: bool = False) -> dict[str, Any]:
         result = super()._finish(reason, early_stop=early_stop)
         result.update(
-            schema="system0_gpt_subtask_commit.result.v2",
+            schema="policy_gpt_subtask_commit.result.v2",
             supervisor_schedule="subtask submission sparse; complete chunks in recovery",
             pregrasp_review_enabled=False,
             pending_transition=self._pending_transition(),

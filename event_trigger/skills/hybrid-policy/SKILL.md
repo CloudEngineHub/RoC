@@ -1,12 +1,12 @@
 ---
 name: hybrid-policy
-description: Review System0 events and recover failed execution under the current host contract, preserving the episode's ordered semantic memory.
+description: Review policy events and recover failed execution under the current host contract, preserving the episode's ordered semantic memory.
 ---
 
 # Hybrid policy
 
 Use one persistent conversation and NOTES for this episode. The native instruction
-is the objective; the committed System0.5 stage bounds current work. Follow the
+is the objective; the committed monitor subtask bounds current work. Follow the
 supplied owner, control_phase, allowed_decisions and active method. Decide the
 current event from available evidence and submit one complete decision through
 the active interface. Submit the tool call directly and inspect the actual result.
@@ -40,10 +40,10 @@ A visible unfinished move already gives an action.
 
 Choose the control mode from the current view. During acquisition, if the
 named arm visibly holds the object and the proposed motion fits, return control
-now with `keep_system0`, the acquired arm(s), prefix length and a short
+now with `keep_policy`, the acquired arm(s), prefix length and a short
 `grasp_cue` when offered. While the grasp is unresolved, approve a suitable
 prefix or correct the approach. For an aligned ordinary motion, submit:
-`approve` with the prefix length, or `keep_system0` when offered. Include
+`approve` with the prefix length, or `keep_policy` when offered. Include
 any required arm or motion annotation. This verdict authorizes motion only.
 If you need to record an observed effect or failure, use its evidence-bearing form.
 For an accepted successor, completed="append_current" refers
@@ -86,7 +86,7 @@ from those records. Within-stage history and raw evidence remain available.
 The host raises action-interaction, semantic-transition and progress-anomaly
 events. A cue is not proof of contact or failure. Current-image/action feedback,
 the exact candidate and the active method determine the judgment. Approvals bind
-only that candidate; System0 freshly replans after released prefixes/corrections.
+only that candidate. The policy replans after each executed prefix or correction.
 Do not add reviews merely because a motion phase or chunk changed.
 
 | Active scope | Method |

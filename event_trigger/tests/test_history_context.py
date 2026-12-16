@@ -62,14 +62,14 @@ class HistoryContextTests(unittest.TestCase):
                 request_id="r" + str(step),
                 step_id=step,
                 observation_path=str(directory / "observation.json"),
-                owner="system0",
+                owner="policy",
                 images=images,
-                system05=dict(
+                monitor=dict(
                     committed_idx=0, instance_id="s0", approved_completed_subtasks=[]
                 ),
                 evidence_access=dict(reader_path=str(self.reader)),
                 current_eef=dict(left=dict(position=[0.1, 0.2, 0.3])),
-                system0_proposal=dict(
+                policy_proposal=dict(
                     candidate_id=str(step), actions=[[i] * 14 for i in range(32)]
                 ),
                 mixed_control=None,
@@ -151,7 +151,7 @@ class HistoryContextTests(unittest.TestCase):
         self.assertNotIn(64, steps)
         self.assertIn(32, steps)  # Original instruction remains available.
         self.assertEqual(
-            packets[-1]["system0_proposal"], self.current["system0_proposal"]
+            packets[-1]["policy_proposal"], self.current["policy_proposal"]
         )
         self.assertEqual(packets[-1]["current_eef"], self.current["current_eef"])
         self.assertEqual(packets[-1]["request_id"], self.current["request_id"])
@@ -197,7 +197,7 @@ class HistoryContextTests(unittest.TestCase):
         self.context.commit(first)
         next_packet = deepcopy(self.current)
         next_packet.update(step_id=672, request_id="r672")
-        next_packet["system0_proposal"]["candidate_id"] = "new"
+        next_packet["policy_proposal"]["candidate_id"] = "new"
         original = self.delivery.prepare(next_packet)
         payload = deepcopy(self.payload)
         payload["input"].extend(
@@ -229,7 +229,7 @@ class HistoryContextTests(unittest.TestCase):
     def test_semantic_occurrence_anchor_resolves_references(self):
         user = [v for v in self.inputs if v.get("role") == "user"]
         packet = json.loads(user[3]["content"][0]["text"])
-        packet["system05"] = dict(
+        packet["monitor"] = dict(
             committed_idx=1, instance_id="s1", approved_completed_subtasks=["a"]
         )
         user[3]["content"][0]["text"] = json.dumps(packet)

@@ -46,7 +46,7 @@ def test_measured_flat_midpoint_differs_from_nominal_and_tracks_actual_gap():
 
 def test_acquisition_can_use_root_measured_fingers_and_missing_data_is_not_guessed():
     value = packet()
-    value["owner"] = "system0"
+    value["owner"] = "policy"
     value["mixed_control"] = dict(goals={"left": "acquire"})
     value["measured_finger_joints_m"] = {
         a: v.pop("measured_finger_joints_m")
@@ -60,13 +60,13 @@ def test_acquisition_can_use_root_measured_fingers_and_missing_data_is_not_guess
 
 def test_routine_policy_packet_does_not_add_grasp_geometry_or_trigger_a_review():
     value = packet()
-    value["owner"] = "system0"
+    value["owner"] = "policy"
     original = deepcopy(value)
     attach(value)
     assert value == original
 
 
-@pytest.mark.parametrize("owner", ["gpt", "system0"])
+@pytest.mark.parametrize("owner", ["gpt", "policy"])
 def test_contact_reference_survives_all_actor_projections_without_body_geometry(owner):
     from event_trigger.engine.actor_observation import actor_observation
     from event_trigger.engine.camera_input import observation
@@ -77,7 +77,7 @@ def test_contact_reference_survives_all_actor_projections_without_body_geometry(
     value.update(
         owner=owner,
         allowed_decisions=["eef"],
-        system05={},
+        monitor={},
         episode_experience={},
         supervisor_history_path="/episode/history.json",
         images=[
@@ -85,7 +85,7 @@ def test_contact_reference_survives_all_actor_projections_without_body_geometry(
             for c in ["cam_high", "cam_left_wrist", "cam_right_wrist"]
         ],
     )
-    if owner == "system0":
+    if owner == "policy":
         value["mixed_control"] = dict(goals={"left": "acquire"})
     attach(value)
     delivered = model_view(

@@ -90,7 +90,7 @@ def tool_specs(method="gpt_only", *, hybrid_direct=True):
             {
                 "type": "function",
                 "name": "robodojo_act",
-                "description": "Review actual SYSTEM0 intent; choose an approved exact prefix, local edit/eef correction, ordinary System0 delegation or exclusive direct. Prefixes and corrections freshly replan after execution. Whole System05 completion/exact initial-joint return gates direct handoff.",
+                "description": "Review actual Policy intent; choose an approved exact prefix, local edit/eef correction, ordinary Policy delegation or exclusive direct. Prefixes and corrections freshly replan after execution. Subtask completion/exact initial-joint return gates direct handoff.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -101,7 +101,7 @@ def tool_specs(method="gpt_only", *, hybrid_direct=True):
                                 "mode": {
                                     "type": "string",
                                     "enum": [
-                                        "keep_system0",
+                                        "keep_policy",
                                         "approve",
                                         "edit",
                                         "takeover",
@@ -119,7 +119,7 @@ def tool_specs(method="gpt_only", *, hybrid_direct=True):
                                 "steps": {
                                     "type": "integer",
                                     "minimum": 1,
-                                    "description": "approve: 1..32 aligned exact candidate commands; select a shorter prefix for closer observation; mixed edit/eef: 1..5 real ACKs; exclusive Direct until_target=true: 1..32-ACK waypoint budget. keep_system0 and takeover do not take steps.",
+                                    "description": "approve: 1..32 aligned exact candidate commands; select a shorter prefix for closer observation; mixed edit/eef: 1..5 real ACKs; exclusive Direct until_target=true: 1..32-ACK waypoint budget. keep_policy and takeover do not take steps.",
                                 },
                                 "target": {
                                     "type": "object",
@@ -337,7 +337,7 @@ def tool_specs(method="gpt_only", *, hybrid_direct=True):
                                         "intent_evidence",
                                     ],
                                     "additionalProperties": False,
-                                    "description": "Task-outcome and candidate-intent assessment. Compare last actual execution separately from next actual chunk. Contact evidence uses involved wrists, object/fingers/support and candidate intent. Uncertainty alone does not authorize correction. The actual reviewed System05 goal remains the whole-goal objective.",
+                                    "description": "Task-outcome and candidate-intent assessment. Compare last actual execution separately from next actual chunk. Contact evidence uses involved wrists, object/fingers/support and candidate intent. Uncertainty alone does not authorize correction. The actual reviewed Monitor goal remains the whole-goal objective.",
                                 },
                             },
                             "required": ["mode", "request_id", "reason"],
@@ -396,7 +396,7 @@ def tool_specs(method="gpt_only", *, hybrid_direct=True):
     )
     response_schema["mode"]["enum"].extend(
         (
-            "resume_system0",
+            "resume_policy",
             "correct_successor",
             "accept_transition",
             "accept_policy_transition",
@@ -456,7 +456,7 @@ class EpisodeTools:
             run_dir=DEFAULT_RUN_DIR,
             checkpoint=DEFAULT_CHECKPOINT,
             progress_config=DEFAULT_PROGRESS_CONFIG,
-            system0_review_prefix=32,
+            policy_review_prefix=32,
             policy_notes=notes,
             task_name=self.task_name,
         )
@@ -493,11 +493,11 @@ class EpisodeTools:
                     if s["source"] == "GPT_ACTION"
                 )
             ),
-            system0_steps=sum(
+            policy_steps=sum(
                 (
                     s.get("executed_steps", 0)
                     for s in self.session.segments
-                    if s["source"] == "SYSTEM0_POLICY"
+                    if s["source"] == "POLICY_ACTION"
                 )
             ),
             takeovers=len(self.session.takeovers),
@@ -507,7 +507,7 @@ class EpisodeTools:
                 (
                     s.get("executed_steps", 0)
                     for s in self.session.segments
-                    if s["source"] == "GPT_SYSTEM0_EDIT"
+                    if s["source"] == "GPT_POLICY_EDIT"
                 )
             )
         if self.result is not None:
@@ -636,7 +636,7 @@ class EpisodeTools:
                 "until_target is available only during exclusive Direct EEF control"
             )
         if response.get("press_retreat") is not None and (
-            response.get("mode") != "eef" or self.session.owner != "system0"
+            response.get("mode") != "eef" or self.session.owner != "policy"
         ):
             raise InputError("Combined press retreat is a local EEF correction only")
         if "after_press_successor" in response and response.get("mode") not in (
@@ -671,7 +671,7 @@ class EpisodeTools:
                 "Replacement stage text requires an explicit semantic correction"
             )
         if mode not in (
-            "keep_system0",
+            "keep_policy",
             "accept_transition",
             "verify_completion",
             "complete_subtask",
@@ -684,7 +684,7 @@ class EpisodeTools:
         from .press_continuation import offered
 
         prefix_handback = (
-            mode == "keep_system0"
+            mode == "keep_policy"
             and bool(self.session.packet.get("mixed_control"))
             and not offered(self.session.packet)
         )
@@ -710,7 +710,7 @@ class EpisodeTools:
                 raise ValueError("Decision is not allowed in the current control phase")
             if mode == "approve":
                 reply = self.session.run_approved_policy(response)
-            elif mode == "keep_system0":
+            elif mode == "keep_policy":
                 reply = self.session.run_mixed_keep(response)
             elif mode == "edit":
                 reply = self.session.run_mixed_correction(response)
@@ -719,11 +719,11 @@ class EpisodeTools:
             elif mode == "eef":
                 reply = (
                     self.session.run_mixed_correction(response)
-                    if self.session.owner == "system0"
+                    if self.session.owner == "policy"
                     else self.session.run_gpt_eef(response)
                 )
-            elif mode == "resume_system0":
-                reply = self.session.resume_system0(
+            elif mode == "resume_policy":
+                reply = self.session.resume_policy(
                     request_id=request_id, reason=reason, evidence=response["evidence"]
                 )
             elif mode == "return_initial_joints":
@@ -1010,7 +1010,7 @@ def main():
             model_reasoning_effort=framework.EFFORT,
             sqlite_home=str(credentials_inside / "runtime_db"),
             log_dir=str(credentials_inside / "runtime_logs"),
-            compact_prompt="Compact only this current simulation episode. Preserve the native instruction, current System05 subtask/index and completed-memory facts, controller ownership and takeover instance, protected results, current robot/gripper state, visually verified object relations, same-episode EEF-to-image calibration, failed hypotheses, the last executed physical action, and the next required verification. Preserve that raw RGB, actions, observations, NOTES.md, original_policy_history.json and experience/manifest.json remain available on disk and must be reread when needed. Do not introduce object coordinates, reward, hidden simulator state, another trajectory, or any fact not supported by the permitted current-episode evidence.",
+            compact_prompt="Compact only this current simulation episode. Preserve the native instruction, current Monitor subtask/index and completed-memory facts, controller ownership and takeover instance, protected results, current robot/gripper state, visually verified object relations, same-episode EEF-to-image calibration, failed hypotheses, the last executed physical action, and the next required verification. Preserve that raw RGB, actions, observations, NOTES.md, original_policy_history.json and experience/manifest.json remain available on disk and must be reread when needed. Do not introduce object coordinates, reward, hidden simulator state, another trajectory, or any fact not supported by the permitted current-episode evidence.",
             default_permissions="rollout_agent",
             **transport_config(args.auth_file),
             **{
@@ -1101,11 +1101,11 @@ def main():
             protocol_profile="interaction-mix",
             hybrid_direct=True,
             review_horizon=32,
-            system0_execution_limit=32,
+            policy_execution_limit=32,
             approved_policy_limit=32,
             correction_limit=5,
             history_format="shared executed episode experience",
-            robot_intent_scope="current candidate during System0 ownership",
+            robot_intent_scope="current candidate during Policy ownership",
             codex_context_policy="same_thread_committed_stage_working_memory",
             reset_policy="one episode initialization; no mid-episode reset",
             model=framework.MODEL,

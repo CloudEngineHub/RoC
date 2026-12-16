@@ -19,7 +19,7 @@ DATA = json.loads(
 
 def session(ack):
     packet = deepcopy(DATA["cases"][str(ack)]["packet"])
-    condition = packet["system05"]
+    condition = packet["monitor"]
     goal = (condition["committed_idx"], condition["current_subtask"])
     point = packet["press_review"]["low_point"]
     item = point["occurrences"][0]
@@ -31,7 +31,7 @@ def session(ack):
     s = SimpleNamespace(
         packet=packet,
         task_name="episode_alpha",
-        owner="system0",
+        owner="policy",
         owner_epoch=packet["semantic_version"],
         request_id=packet["request_id"],
         task=SimpleNamespace(take_action_cnt=ack),

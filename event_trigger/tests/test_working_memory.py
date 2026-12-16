@@ -32,7 +32,7 @@ class WorkingMemoryTests(unittest.TestCase):
             packet = dict(
                 step_id=4,
                 observation_path="/episode/observations/4.json",
-                system05=dict(
+                monitor=dict(
                     instance_id="stage-2", current_subtask="Acquire the object"
                 ),
             )

@@ -36,7 +36,7 @@ def positions(packet, response, arm):
     mode = response["mode"]
     if mode == "eef":
         return [response["target"][arm]["position"]]
-    proposal = packet.get("system0_proposal") or {}
+    proposal = packet.get("policy_proposal") or {}
     trajectory = proposal.get("eef_trajectory")
     if trajectory is None:
         raise ControllerContractError(
@@ -118,7 +118,7 @@ def validate(cycles, packet, response):
     )
     if retry:
         if (
-            packet["owner"] == "system0"
+            packet["owner"] == "policy"
             and response.get("assessment", {}).get("execution_status") != "failed"
         ):
             raise ValueError(
@@ -198,7 +198,7 @@ def prefix_limit(cycles, packet, response):
     """
     if response["mode"] != "approve":
         raise ValueError("A policy prefix limit requires an unedited approval")
-    proposal = packet.get("system0_proposal") or {}
+    proposal = packet.get("policy_proposal") or {}
     trajectory = proposal.get("eef_trajectory") or []
     limit = min(
         32,
@@ -220,9 +220,9 @@ def withdrawal_prefix(cycles, packet):
     """Expose the guard for the stated withdrawal, without certifying the effect."""
     receipt = (packet.get("press_review") or {}).get("confirmed_press")
     if (
-        packet.get("owner") != "system0"
+        packet.get("owner") != "policy"
         or not cycles
-        or not packet.get("system0_proposal")
+        or not packet.get("policy_proposal")
         or (receipt or {}).get("retreated")
     ):
         return None

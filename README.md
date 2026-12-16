@@ -4,7 +4,7 @@
 
 ## Method
 
-RoC distinguishes errors in motion execution from errors in subtask selection. A visual monitor estimates progress within the current subtask and proposes its successor. A drop in progress, a transition request, or a critical contact event triggers agent review.
+RoC distinguishes errors in motion execution from errors in subtask selection. An online task-state monitor estimates progress within the current subtask and proposes its successor. A drop in progress, a transition request, or a critical contact event triggers review by the high-level reasoning agent.
 
 For an execution error, the agent retains the current goal and corrects the motion. For a planning error, it revises the proposed subtask. Once the current subtask is complete, the controller updates memory, discards queued actions for the previous goal, and conditions the policy on the accepted successor.
 
@@ -14,7 +14,7 @@ The monitor and policy are trained on [RMBench demonstrations](https://huggingfa
 
 The monitor uses Qwen3-VL to encode visual history and completed subtasks. Training combines progress estimation, binary transition prediction, and language modeling for subtask generation.
 
-The policy jointly predicts future video and robot actions. Its video and action experts share attention over camera observations, visual memory, and the current instruction.
+The low-level policy jointly predicts future video and robot actions. Its video and action experts share attention over camera observations, visual memory, and the current instruction.
 
 ## Implementation
 

@@ -198,7 +198,7 @@ def test_new_pixels_recipient_context_and_explicit_refresh_still_deliver(
     elif change == "new_context":
         epoch = 1
     elif change == "new_worker":
-        extra["system05"] = dict(
+        extra["monitor"] = dict(
             instance_id="s1_idx1",
             committed_idx=1,
             current_subtask="Synthetic goal",

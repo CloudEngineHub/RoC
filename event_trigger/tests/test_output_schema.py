@@ -18,11 +18,11 @@ class OutputSchemaTests(unittest.TestCase):
     def test_all_control_modes_and_mixed_outcome_combinations(self):
         specs = composition().tool_specs(hybrid_direct=True)
         base = dict(
-            owner="system0",
+            owner="policy",
             step_id=12,
             remaining_steps=32,
-            system05=dict(committed_idx=2),
-            system0_proposal=dict(execution_limit=32),
+            monitor=dict(committed_idx=2),
+            policy_proposal=dict(execution_limit=32),
             operation_review=dict(target="current_subtask"),
             failure_contract=dict(
                 irreversible_conditions=[
@@ -30,7 +30,7 @@ class OutputSchemaTests(unittest.TestCase):
                 ]
             ),
             allowed_decisions=[
-                "keep_system0",
+                "keep_policy",
                 "approve",
                 "edit",
                 "eef",

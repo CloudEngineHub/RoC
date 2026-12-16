@@ -9,13 +9,13 @@ from test_progress_stride_events import monitor, observe, feed
 
 def reviewed(ack=41):
     s = monitor(2)
-    s.owner = "system0"
+    s.owner = "policy"
     s.owner_epoch = 0
     s.task = SimpleNamespace(take_action_cnt=ack)
     s.current_event = dict(type="SUBTASK_SUBMISSION_REVIEW")
     s._pending_transition = lambda: dict(proposal_id="next")
     s._mixed_response = dict(
-        mode="keep_system0",
+        mode="keep_policy",
         request_id="review",
         assessment=dict(execution_status="progressing", intent_status="aligned"),
     )

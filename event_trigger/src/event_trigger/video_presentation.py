@@ -38,7 +38,7 @@ SEMANTIC = {
     "correct_successor",
     "repair_semantics",
     "complete_subtask",
-    "complete_stage_query_system05",
+    "complete_stage_query_monitor",
     "verify_completion",
     "semantic_repair_no_takeover",
     "retry_successor",
@@ -50,11 +50,11 @@ def read(path, default=None):
     return json.loads(path.read_text()) if path.is_file() else default
 
 
-def kind(mode, owner="system0"):
+def kind(mode, owner="policy"):
     if mode in ("takeover", "takeover_current_subtask"):
         return "takeover"
     if mode in ("edit", "eef"):
-        return "correction" if owner == "system0" else "takeover"
+        return "correction" if owner == "policy" else "takeover"
     if mode in SEMANTIC:
         return "semantic"
     if mode in ("stop", "stop_incomplete"):
@@ -77,7 +77,7 @@ def event_record(packet, response, execution, candidate=None):
     request = packet["request_id"]
     if execution and execution.get("response", {}).get("request_id") != request:
         raise ValueError("Presentation execution request does not match review")
-    proposal = packet.get("system0_proposal") or {}
+    proposal = packet.get("policy_proposal") or {}
     candidate = candidate or {}
     expected_id = proposal.get("proposal_id")
     if candidate and (
@@ -90,7 +90,7 @@ def event_record(packet, response, execution, candidate=None):
     if bound_id and bound_id != expected_id:
         raise ValueError("Presentation approval is bound to another candidate")
     mode = response.get("mode", "")
-    owner = packet.get("owner", "system0")
+    owner = packet.get("owner", "policy")
     selected = response.get("steps")
     if type(selected) is not int:
         selected = None  # Semantic-only approval never implies a physical prefix.
@@ -147,7 +147,7 @@ def event_record(packet, response, execution, candidate=None):
         interaction_arms=list((packet.get("mixed_control") or {}).get("goals") or {}),
         reason=response.get("reason", ""),
         assessment=response.get("assessment") or {},
-        stage=(packet.get("system05") or {}).get("current_subtask", ""),
+        stage=(packet.get("monitor") or {}).get("current_subtask", ""),
         candidate_id=expected_id,
         candidate_commands=count,
         candidate_sha256=proposal.get("action_sha256"),
@@ -158,7 +158,7 @@ def event_record(packet, response, execution, candidate=None):
             max(0, count - selected)
             if count is not None
             and selected is not None
-            and mode in ("approve", "keep_system0")
+            and mode in ("approve", "keep_policy")
             else count
             if count is not None and mode in ("eef", "takeover")
             else None
@@ -232,7 +232,7 @@ def load_story(public, through=None):
         # An authored or delivered decision alone does not establish acceptance.
         if step > through or (execution is None and request not in reviews):
             continue
-        proposal = packet.get("system0_proposal") or {}
+        proposal = packet.get("policy_proposal") or {}
         path = proposal.get("proposal_path")
         candidate = {}
         if path:
@@ -622,15 +622,15 @@ class Painter:
                 frame.paste(
                     im.convert("RGB").resize(box[2:], Image.Resampling.LANCZOS), box[:2]
                 )
-        owner = label.get("owner", (event or {}).get("owner", "system0"))
+        owner = label.get("owner", (event or {}).get("owner", "policy"))
         source = row["source"]
         color = (
             COLORS["rule"]
             if source == "RULE_EEF"
             else COLORS["policy"]
-            if source == "SYSTEM0_POLICY"
+            if source == "POLICY_ACTION"
             else COLORS["correction"]
-            if owner == "system0"
+            if owner == "policy"
             else COLORS["takeover"]
         )
         if reviewing and event:
@@ -639,9 +639,9 @@ class Painter:
             "GPT review / Scene paused"
             if reviewing
             else "GPT local action / Policy retains ownership"
-            if source.startswith("GPT") and owner == "system0"
+            if source.startswith("GPT") and owner == "policy"
             else "GPT full-stage control"
-            if owner != "system0"
+            if owner != "policy"
             else "Policy execution"
         )
         if source == "RULE_EEF" and not reviewing:
@@ -652,7 +652,7 @@ class Painter:
         self.text(d, (66, 856), badge, 20, color)
         autonomous = (
             event is not None
-            and source == "SYSTEM0_POLICY"
+            and source == "POLICY_ACTION"
             and not reviewing
             and step > event["end_step"]
         )
@@ -822,14 +822,14 @@ class Painter:
         d.line((left, y, right, y), fill="#2D3C50", width=10)
         for t in self.story["transitions"]:
             end = t["after_step_id"]
-            owner = self.story["labels"][end].get("owner", "system0")
+            owner = self.story["labels"][end].get("owner", "policy")
             c = (
                 COLORS["rule"]
                 if t["source"] == "RULE_EEF"
                 else COLORS["policy"]
-                if t["source"] == "SYSTEM0_POLICY"
+                if t["source"] == "POLICY_ACTION"
                 else COLORS["correction"]
-                if owner == "system0"
+                if owner == "policy"
                 else COLORS["takeover"]
             )
             d.line(
@@ -934,7 +934,7 @@ def render(public, through=None, output=None):
                 frame_count += 1
                 if row["source"] in (
                     "GPT_ACTION",
-                    "GPT_SYSTEM0_EDIT",
+                    "GPT_POLICY_EDIT",
                     "GPT_RETURN_INITIAL_JOINTS",
                 ):
                     payload = frame.tobytes()

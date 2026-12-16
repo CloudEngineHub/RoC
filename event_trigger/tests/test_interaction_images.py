@@ -248,7 +248,7 @@ class InteractionImageTests(unittest.TestCase):
         from event_trigger.policy_agent.robodojo.skill.evidence_tool import reader
 
         delivery = InteractionImages(Path(self.temp.name) / "receipts.json")
-        self.packet["system05"] = dict(current_subtask="press", committed_idx=0)
+        self.packet["monitor"] = dict(current_subtask="press", committed_idx=0)
         delivery.prepare(self.packet, self.rows, current_attached=True)
         delivery.commit()
         path = Path(self.temp.name) / "selected.png"
@@ -305,7 +305,7 @@ class InteractionImageTests(unittest.TestCase):
     ):
         delivery = self._selected_region()
         delivery.reset(preserve_regions=True)
-        self.packet["system05"]["committed_idx"] = 2
+        self.packet["monitor"]["committed_idx"] = 2
         self.packet["mixed_control"]["press_stroke"] = dict(arm="left", acks=[4, 5, 6])
         self.packet["press_review"] = dict(
             comparison_reference=dict(

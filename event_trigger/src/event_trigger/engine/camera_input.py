@@ -16,8 +16,8 @@ def observation(packet):
     result["images"] = [current[camera] for camera in order]
     result.pop("recent_actual_motion", None)
     result.pop("robot_tool_geometry", None)
-    if result.get("system0_proposal") is not None:
-        proposal = dict(result["system0_proposal"])
+    if result.get("policy_proposal") is not None:
+        proposal = dict(result["policy_proposal"])
         proposal.pop("tool_body_geometry", None)
         proposal["eef_trajectory"] = [
             dict(
@@ -33,5 +33,5 @@ def observation(packet):
             )
             for row in proposal["eef_trajectory"]
         ]
-        result["system0_proposal"] = proposal
+        result["policy_proposal"] = proposal
     return result

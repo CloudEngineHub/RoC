@@ -19,7 +19,7 @@ class DirectEscalationTests(unittest.TestCase):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.s = session_double(self.tmp.name)
-        self.s._prepare_fresh_system0_proposal()
+        self.s._prepare_fresh_policy_proposal()
         self.s._next_event = self.s._operation_event()
         self.s.publish("initial candidate")
         self.s.run_approved_policy(mixed_response(self.s, "approve", 1))
@@ -55,7 +55,7 @@ class DirectEscalationTests(unittest.TestCase):
         self.assertEqual(
             before, (s.task.take_action_cnt, s.model.inference_count, s.owner_epoch)
         )
-        self.assertEqual(s.owner, "system0")
+        self.assertEqual(s.owner, "policy")
 
     def test_two_distinct_executed_corrections_enable_existing_review(self):
         s = self.s
@@ -181,7 +181,7 @@ class DirectEscalationTests(unittest.TestCase):
         )
         validate(s, r)
         self.assertFalse(s.takeovers)
-        self.assertEqual(s.owner, "system0")
+        self.assertEqual(s.owner, "policy")
 
     def test_different_failed_waypoint_descriptions_preserve_repeated_failure(self):
         self.correct(subgoal="Reacquire the slipped object.")
@@ -258,7 +258,7 @@ class DirectEscalationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(s, response)
         validate(s, self.takeover())
-        self.assertEqual(s.owner, "system0")  # Availability never dispatches takeover.
+        self.assertEqual(s.owner, "policy")  # Availability never dispatches takeover.
 
     def test_waypoints_do_not_erase_same_goal_failure_or_force_a_mode(self):
         self.correct()
@@ -275,7 +275,7 @@ class DirectEscalationTests(unittest.TestCase):
             response = self.takeover()
             response["assessment"]["execution_status"] = status
             validate(s, response)
-            self.assertEqual(s.owner, "system0")
+            self.assertEqual(s.owner, "policy")
             self.assertFalse(s.takeovers)
 
     def test_waypoints_without_observed_failure_do_not_enable_takeover(self):
@@ -296,7 +296,7 @@ class DirectEscalationTests(unittest.TestCase):
         response = self.takeover(SUSTAINED)
         response["assessment"]["execution_status"] = "progressing"
         validate(self.s, response)
-        self.assertEqual(self.s.owner, "system0")
+        self.assertEqual(self.s.owner, "policy")
         self.assertFalse(self.s.takeovers)
         self.s.start_mixed_takeover(response)
         self.assertEqual(self.s.owner, "gpt")
@@ -384,7 +384,7 @@ class DirectEscalationTests(unittest.TestCase):
         self.assertEqual(s.takeover["completion_scope"], "entire_approved_subtask")
         packet = direct_packet(s.packet)
         for key in (
-            "system0_proposal",
+            "policy_proposal",
             "mixed_control",
             "operation_review",
             "recovery_context",

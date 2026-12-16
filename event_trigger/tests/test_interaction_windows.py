@@ -9,7 +9,7 @@ import numpy as np
 
 from support import composition, evidence, mixed_response, session_double, tools_double
 from event_trigger.engine.grasp_mix import GraspMixSession
-from event_trigger.engine.hybrid_session import HybridDirectSession, system0_decisions
+from event_trigger.engine.hybrid_session import HybridDirectSession, policy_decisions
 from event_trigger.policy_agent.robodojo.skill.decision_contract import DecisionTicket
 
 
@@ -25,7 +25,7 @@ class InteractionWindowTests(unittest.TestCase):
         s.task.ownrobot.state[[2, 9]] = z
         s.task.take_action_cnt = s.model.step_count = 1
         s.native.last_obs = s.native.observation()
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for action in s.model.pending_actions:
             action[[6, 13]] = [left, right]
             action[[2, 9]] = z
@@ -211,8 +211,8 @@ class InteractionWindowTests(unittest.TestCase):
         s.task.take_action_cnt += 1
         s._mixed_grasp["release_handback_options"]["right"] = ["released"]
         self.assertNotIn(
-            "keep_system0",
-            system0_decisions({}, grasp=s._mixed_grasp, step_id=s.task.take_action_cnt),
+            "keep_policy",
+            policy_decisions({}, grasp=s._mixed_grasp, step_id=s.task.take_action_cnt),
         )
         packet = s.packet
         with patch.object(HybridDirectSession, "publish", return_value=packet):
@@ -224,7 +224,7 @@ class InteractionWindowTests(unittest.TestCase):
             dict(descended=True, retreated=False),
         )
         with self.assertRaisesRegex(ValueError, "descent followed by retreat"):
-            s._validate_interaction_handback(mixed_response(s, "keep_system0"))
+            s._validate_interaction_handback(mixed_response(s, "keep_policy"))
 
     def test_release_with_press_motion_does_not_start_task_outcome_review(self):
         self.candidate(left=0.0, right=0.0)
@@ -255,18 +255,18 @@ class InteractionWindowTests(unittest.TestCase):
         s.model.pending_actions[0][2] = 0.005
         packet = self.stage_review()
         self.assertEqual(s._mixed_grasp["goals"], {"left": "press"})
-        self.assertNotIn("keep_system0", packet["allowed_decisions"])
+        self.assertNotIn("keep_policy", packet["allowed_decisions"])
         s.run_approved_policy(mixed_response(s, "approve", 1))
         self.assertTrue(s._mixed_grasp["press_motion"]["left"]["descended"])
-        self.assertNotIn("keep_system0", s.packet["allowed_decisions"])
+        self.assertNotIn("keep_policy", s.packet["allowed_decisions"])
         response = mixed_response(s, "eef", 1)
         response["target"]["left"]["position"][2] = 0.01
         response["target"]["left"]["gripper_closed"] = True
         response["target"]["right"]["gripper_closed"] = True
         s.run_mixed_correction(response)
         self.assertTrue(s._mixed_grasp["press_motion"]["left"]["retreated"])
-        self.assertIn("keep_system0", s.packet["allowed_decisions"])
-        response = mixed_response(s, "keep_system0")
+        self.assertIn("keep_policy", s.packet["allowed_decisions"])
+        response = mixed_response(s, "keep_policy")
         response["evidence"] = evidence(s)
         response["press_actuation_steps"] = {"left": 2}
         before = deepcopy(s._condition_summary())
@@ -308,7 +308,7 @@ class InteractionWindowTests(unittest.TestCase):
         )
         for receipt in ({}, {"left": 1}, {"left": 4}, {"left": True}, {"right": 2}):
             with self.subTest(receipt=receipt):
-                response = mixed_response(s, "keep_system0")
+                response = mixed_response(s, "keep_policy")
                 response["press_actuation_steps"] = receipt
                 with self.assertRaises(ValueError):
                     s.run_mixed_keep(response)
@@ -322,7 +322,7 @@ class InteractionWindowTests(unittest.TestCase):
                     before,
                 )
         ticket = DecisionTicket(s.packet, composition().tool_specs(hybrid_direct=True))
-        schema = ticket.branches["keep_system0"]["properties"]["press_actuation_steps"]
+        schema = ticket.branches["keep_policy"]["properties"]["press_actuation_steps"]
         self.assertEqual(
             [set(b["properties"]) for b in schema["anyOf"]],
             [{"left"}, {"right"}, {"left", "right"}],
@@ -353,7 +353,7 @@ class InteractionWindowTests(unittest.TestCase):
             packet = GraspMixSession.publish(s, "initial operation review")
         self.assertEqual(packet["operation_review"]["target"], "current_subtask")
         ticket = DecisionTicket(packet, composition().tool_specs(hybrid_direct=True))
-        raw = mixed_response(s, "keep_system0")
+        raw = mixed_response(s, "keep_policy")
         decision = {k: raw[k] for k in ("mode", "reason", "assessment")}
         decision["press_arms"] = ["left"]
         bound = ticket.bind(decision, packet)
@@ -409,7 +409,7 @@ class InteractionWindowTests(unittest.TestCase):
         with patch.object(s, "run_mixed_keep", side_effect=executed_then_failed):
             with self.assertRaises(ValueError) as caught:
                 tools.act(
-                    str(tools.observation_path), mixed_response(s, "keep_system0")
+                    str(tools.observation_path), mixed_response(s, "keep_policy")
                 )
         self.assertNotIsInstance(caught.exception, composition().InputError)
 

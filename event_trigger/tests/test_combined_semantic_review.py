@@ -19,7 +19,7 @@ def decide(tools, **decision):
 
 
 def ready(session, tools, *, terminal=False):
-    session.owner, session.takeover = "system0", None
+    session.owner, session.takeover = "policy", None
     session.owner_epoch += 1
     session._next_event = session._operation_event()
     tools._packet(
@@ -140,7 +140,7 @@ class CombinedSemanticReviewTests(unittest.TestCase):
                     dict(description="Whole goal is complete", satisfied=True)
                 ],
             )
-            self.assertEqual(s.owner, "system0")
+            self.assertEqual(s.owner, "policy")
             self.assertEqual(s._press_arms(), {"left"})
             self.assertEqual(s.model.conditioner.successor_calls, [])
 
@@ -204,11 +204,11 @@ class CombinedSemanticReviewTests(unittest.TestCase):
             )
             self.assertEqual(s.transition_acceptances[-1]["status"], "committed")
             self.assertNotIn(
-                "complete_stage_query_system05", [r["decision"] for r in s.reviews]
+                "complete_stage_query_monitor", [r["decision"] for r in s.reviews]
             )
             self.assertEqual(
-                packet["system05"]["current_subtask_source"],
-                "system05_pending_transition_acceptance",
+                packet["monitor"]["current_subtask_source"],
+                "monitor_pending_transition_acceptance",
             )
 
     def test_invalid_or_stale_completion_cannot_close_interaction_or_change_press_intent(
@@ -286,7 +286,7 @@ class CombinedSemanticReviewTests(unittest.TestCase):
     def test_premature_terminal_can_be_rejected_before_agent_approval(self):
         from test_semantic_candidate_reuse import candidate_session
 
-        with candidate_session(owner="system0", candidate="task_completed") as s:
+        with candidate_session(owner="policy", candidate="task_completed") as s:
             before = deepcopy(s._condition_summary())
             with patch.object(
                 s,
@@ -320,7 +320,7 @@ class CombinedSemanticReviewTests(unittest.TestCase):
                 if requests_press_intent(s.packet, "eef"):
                     response["press_arms"] = []
                 packet = act(tools, response)
-                self.assertEqual(s.owner, "system0")
+                self.assertEqual(s.owner, "policy")
                 self.assertEqual("takeover" in packet["allowed_decisions"], index == 1)
             response = mixed_response(s, "takeover")
             response["reason"] = "repeated_local_failure"

@@ -25,11 +25,11 @@ On a confirmed commit, `thread/revert` retires earlier turns from the idle threa
 ## Provider factories
 
 ```python
-def system0_factory(usr_args: dict):
-    """Return the stateful System0 action model with progress integration."""
+def policy_factory(usr_args: dict):
+    """Return the policy with its progress monitor."""
 
-def system05_factory(*, system0, options: dict):
-    """Return the conditioner for the raw System0 model."""
+def monitor_factory(*, policy, options: dict):
+    """Return the monitor used by the policy."""
 
 def environment_factory(
     root, output, seed, task_name,
@@ -38,11 +38,11 @@ def environment_factory(
     """Return an Environment instance before calling setup()."""
 ```
 
-The `system0_factory` function returns the policy. `system05_factory` receives that instance and returns the conditioner shared by progress estimation and subtask updates. Binding writes the result to `system0.conditioner`. The `attached_system05` factory reuses the existing conditioner.
+The controller passes the policy to `monitor_factory` and stores the result in `policy.conditioner`. The default factory, `attached_monitor`, reuses the monitor that the policy initialized.
 
 The environment factory receives the resolved root, episode output, seed, and task identifier. The session calls `setup()` once, constructs the model, binds the conditioner, calls `reset()` on the model, and refreshes the measured observation. It then enables subtask commits and prepares the first proposal before actuation.
 
-Each [provider entry](../config/providers.example.json) specifies a `factory` as `module:symbol` and an optional `options` dictionary. The session merges policy options into the model arguments and passes conditioner options separately. The environment root defaults to `.`. `python_paths`, `env`, and `system0.asset_root` configure module lookup, environment variables, and model storage.
+Each [provider entry](../config/providers.example.json) specifies a `factory` as `module:symbol` and an optional `options` dictionary. The session merges policy options into the model arguments and passes conditioner options separately. The environment root defaults to `.`. `python_paths`, `env`, and `policy.asset_root` configure module lookup, environment variables, and model storage.
 
 Initialization checks factory imports, paths, policy methods, queue operations, and conditioner state.
 
@@ -54,7 +54,7 @@ The session passes these fields to the policy as `usr_args`.
 | --- | --- |
 | `task_name` | Configured native task identifier. |
 | `run_dir`, `checkpoint_path`, `ckpt_setting` | Provider-supplied model resources; the two checkpoint arguments identify the same configured checkpoint. |
-| `progress_run_config` | Provider-supplied System0.5 configuration. |
+| `progress_run_config` | Monitor configuration. |
 | `device`, `progress_device` | Configured model devices; the composed setup passes `cuda:0` and `cuda:1`. |
 | `action_horizon`, `replan_steps` | `32`, `32`. |
 | `num_inference_steps`, `inference_seed` | Denoise defaults to `10` and accepts explicit integer `50`; inference seed is `42`, distinct from the environment seed. |
@@ -72,7 +72,7 @@ The actor client reads `agent.model` and `agent.effort`. Their defaults are `gpt
 
 ### Mutable component proxies
 
-A proxy resolves attributes on the backend first, then through the component name mapping. It forwards writes and temporary method replacements to the same instance. Policy inference and replanning share the queue, counters, conditioner, pending results, and planner state.
+The policy and monitor proxies forward attribute reads, writes, and temporary method replacements directly to their respective backends. Policy inference and replanning share the queue, counters, conditioner, pending results, and planner state.
 
 The monitor supplies the current subtask and proposed successor. A semantic correction updates the corresponding text in the shared state and records its source before the next policy call.
 
@@ -98,7 +98,7 @@ The monitor supplies the current subtask and proposed successor. A semantic corr
 | `step_count`, `inference_count` | Writable counters. Preview restores the step counter. Continuation restores both counters. |
 | `action_control_type` | Native action type passed through to `task.take_action`; chunks use qpos actions. |
 | `action_ensembler` | Object with `reset()`; suffix discard resets it even when ensembling is disabled. |
-| `conditioner` | The same raw System0.5 conditioner used by model updates and framework transactions. |
+| `conditioner` | Shared monitor for progress estimation and subtask transitions. |
 | `progress_stride` | Numeric-query cadence used by policy and external-action ingestion; configured as `1` or `2`. Source-image history remains dense. |
 | `_task_env` | Writable reference to the active native task. |
 | `_latest_progress_condition` | Writable latest condition object. |
@@ -124,11 +124,11 @@ Replanning temporarily replaces `_record_observation`, `_collect_completed_progr
 
 ## Monitor interface
 
-Before the first reset, `enable_etg_language_gate()` activates `system05.language_generation="etg_first"` in the worker. The session records `mode`, `numeric_stride`, and `scheduled_language=false` in `system05_protocol.json`. The gate persists across resets.
+Before the first reset, `enable_etg_language_gate()` activates `monitor.language_generation="etg_first"` in the worker. The session records `mode`, `numeric_stride`, and `scheduled_language=false` in `monitor_protocol.json`. The gate persists across resets.
 
 The monitor evaluates progress and the transition signal every one or two frames. It retains the full visual history. `KEEP` preserves the active subtask. Initialization and `ADVANCE` invoke language generation. While a transition is pending, numerical estimates continue and the controller can request a successor through `propose_after_gpt_completion`.
 
-The conditioner exposes `reset(batch_size=1)`, `enable_transactional_system05`, `commit_pending_transition`, and `pending_transition`. The latter contains a proposal or `None`.
+The conditioner exposes `reset(batch_size=1)`, `enable_transactional_monitor`, `commit_pending_transition`, and `pending_transition`. The latter contains a proposal or `None`.
 
 ```python
 conditioner.sync_gpt_memory(
@@ -175,7 +175,7 @@ A proposal contains `proposal_id`, `from_committed_idx`, `to_committed_idx`, `fr
 
 The controller checks the current index, proposed next index, completion record, and memory version against the request and physical step. Consecutive identical labels require `same_text_event_allowed=true`. History preserves repeated occurrences in order.
 
-The session stores the provider ID in `system05_proposal_id` and appends `-review<N>` to form the ID for each review. Handoff commits the candidate associated with that ID. A requery invokes the conditioner again.
+The session stores the provider ID in `monitor_proposal_id` and appends `-review<N>` to form the ID for each review. Handoff commits the candidate associated with that ID. A requery invokes the conditioner again.
 
 ## Environment interface
 
@@ -217,8 +217,8 @@ identifiers and current evidence paths are bound by the host.
 
 | Phase | Allowed decisions |
 | --- | --- |
-| Ordinary event review | keep_system0, approve, edit, eef, takeover, complete_subtask, repair_semantics, stop |
-| Interaction window | approve, edit, eef, keep_system0, takeover, repair_semantics, stop |
+| Ordinary event review | keep_policy, approve, edit, eef, takeover, complete_subtask, repair_semantics, stop |
+| Interaction window | approve, edit, eef, keep_policy, takeover, repair_semantics, stop |
 | Exclusive GPT control | eef, return_initial_joints, complete_subtask, stop |
 | Successor approval, proposals 1–2 | handoff, retry_successor, stop |
 | Successor approval, proposal 3 | handoff, correct_successor, stop |
@@ -231,10 +231,10 @@ The phase schema includes `stop` for configured irreversible failure criteria. `
 `press_review.withdrawal_prefix` gives the arm actions and maximum length of the unmodified withdrawal. `press_retreat` applies during a policy-controlled press. For a release, a full prefix defers outcome review until the next independent event. A shorter prefix returns the observation immediately.
 
 Each prefix or correction discards the unused queue and triggers a new 32-step prediction.
-Interaction `keep_system0` requires `steps` (1–32), the exact current proposal
-binding and aligned intent. It executes that prefix before replanning. Event-only `keep_system0` and
+Interaction `keep_policy` requires `steps` (1–32), the exact current proposal
+binding and aligned intent. It executes that prefix before replanning. Event-only `keep_policy` and
 non-motion transactions take no execution step count.
-The phase schema omits `keep_system0` at an action cue outside the acquisition
+The phase schema omits `keep_policy` at an action cue outside the acquisition
 window, and at window entry before any new execution. Action approval requires
 `approve` with explicit steps or a permitted correction/takeover.
 `edit` specifies explicit left/right world-frame delta_position,
@@ -293,7 +293,7 @@ The session collects pending progress estimates, synchronizes the approved memor
 
 `retry_successor` queries the monitor again at the current observation. `handoff` commits the current published `proposal_id` and candidate text with the completed history. The controller filters repeated rejected proposals while the physical evidence is unchanged.
 
-`repair_semantics` uses `advance=false`. A history correction preserves the number and order of previous occurrences. With System0 in control, a correction to an unfinished goal updates `current_subtask` and `press_arms` while preserving the completed list and stage index. The controller checks for unresolved interactions and pending completion, increments the memory version, discards old actions, and replans. `current_goal_corrections.json` records the change.
+`repair_semantics` uses `advance=false`. A history correction preserves the number and order of previous occurrences. With Policy in control, a correction to an unfinished goal updates `current_subtask` and `press_arms` while preserving the completed list and stage index. The controller checks for unresolved interactions and pending completion, increments the memory version, discards old actions, and replans. `current_goal_corrections.json` records the change.
 
 `successor_after_completion.query_attempts` counts returned proposals, including the initial one. After three proposals, `correct_successor` replaces `retry_successor`. The actor supplies `current_subtask`, `reason`, and `press_arms`. The controller records the correction in `successor_corrections.json`, appends the completed occurrence, advances the stage, and resets local progress before replanning.
 
@@ -331,7 +331,7 @@ A provider refusal suspends the pending request and records `private/codex/provi
 
 ## Delivered observations and records
 
-An active public packet includes identity (`episode_id`, `request_id`, `step_id`, `observation_path`), native `instruction`, current measured state/EEF and images, current `system05` semantics, owner/stage decisions, remaining native horizon, and record paths. It may additionally supply the current proposal, mixed acquisition scope, takeover, successor, `previous_result`, and new executed segments. Direct packets foreground `history_path` and `same_episode_history`. `rollout_finished=true` returns `result`, empty images, and `next_call=null`.
+An active public packet includes identity (`episode_id`, `request_id`, `step_id`, `observation_path`), native `instruction`, current measured state/EEF and images, current `monitor` semantics, owner/stage decisions, remaining native horizon, and record paths. It may additionally supply the current proposal, mixed acquisition scope, takeover, successor, `previous_result`, and new executed segments. Direct packets foreground `history_path` and `same_episode_history`. `rollout_finished=true` returns `result`, empty images, and `next_call=null`.
 
 The direct review packet includes the current robot state, three RGB images, `previous_result`, and `eef_control_feedback`. `images[].path` points to the recorded image. `history_path` indexes past actions. `same_episode_history.rgb_action_eef_manifest_path` maps each ACK to the preceding observation, executed action, and next observation.
 
@@ -346,7 +346,7 @@ The direct review packet includes the current robot state, three RGB images, `pr
 | `original_policy_history.json` | Public command history in boolean EEF format; this is the public `history_path`. |
 | `policy_history.json`, `execution_<index>.npz` | Stored execution segments and exact executed actions/states. |
 | `history.json`, `reviews.json`, `segments.json` | Supervisor decisions, resolved reviews, and physical execution accounting. |
-| `system0_prefix_replans.json`, `system0_action_reviews.json` | Discard/replan receipts and proposal-bound approvals. |
+| `policy_prefix_replans.json`, `policy_action_reviews.json` | Discard/replan receipts and proposal-bound approvals. |
 | `result.json`, `sensors.mp4` | Native outcome and the initial plus actual action observations, encoded at 25fps without extra physics-step captures. |
 | `preview/current/rollout_so_far.mp4` | Annotated ACK replay at 25fps by default. Optional `preview/video_settings.json` sets an episode's positive integer `fps`; every actual frame and decision marker remains present. |
 | Optional `physics.mp4` | Auxiliary physics-step recording, disabled by default. The result's `physics_video` is null when no such file was recorded. |

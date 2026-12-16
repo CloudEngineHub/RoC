@@ -10,7 +10,7 @@
         "task": "episode_alpha",
         "request_id": "de130b32a4514821b973d47f0a014507",
         "step_id": 161,
-        "owner": "system0",
+        "owner": "policy",
         "remaining_steps": 1339,
         "current_eef": {
           "left": {
@@ -46,7 +46,7 @@
             "link": "native_eef"
           }
         },
-        "system05": {
+        "monitor": {
           "current_subtask": "Press the left button one time.",
           "committed_idx": 2,
           "instance_id": "s2_idx2"
@@ -74,8 +74,8 @@
             "rule": "Judge this loaded stroke once. Choose adequate loading now if uncertain or shallow. Reuse a confirmed receipt at completion; do not request another post-retreat visual check."
           }
         },
-        "system0_proposal": {
-          "proposal_id": "system0-c8-s161-v2-f381868d198bea64",
+        "policy_proposal": {
+          "proposal_id": "policy-c8-s161-v2-f381868d198bea64",
           "eef_trajectory": [
             {
               "left": {
@@ -993,7 +993,7 @@
         "press_low_decision": "visual_confirmed",
         "steps": 31,
         "request_id": "de130b32a4514821b973d47f0a014507",
-        "proposal_id": "system0-c8-s161-v2-f381868d198bea64"
+        "proposal_id": "policy-c8-s161-v2-f381868d198bea64"
       }
     },
     "219": {
@@ -1001,7 +1001,7 @@
         "task": "episode_alpha",
         "request_id": "8d5469ccc6944516904c6ad34ab178f7",
         "step_id": 219,
-        "owner": "system0",
+        "owner": "policy",
         "remaining_steps": 1281,
         "current_eef": {
           "left": {
@@ -1037,7 +1037,7 @@
             "link": "native_eef"
           }
         },
-        "system05": {
+        "monitor": {
           "current_subtask": "Press the middle button one time.",
           "committed_idx": 3,
           "instance_id": "s3_idx3"
@@ -1065,8 +1065,8 @@
             "rule": "Judge this loaded stroke once. Choose adequate loading now if uncertain or shallow. Reuse a confirmed receipt at completion; do not request another post-retreat visual check."
           }
         },
-        "system0_proposal": {
-          "proposal_id": "system0-c11-s219-v3-5d2153c1969fe74b",
+        "policy_proposal": {
+          "proposal_id": "policy-c11-s219-v3-5d2153c1969fe74b",
           "eef_trajectory": [
             {
               "left": {
@@ -1823,7 +1823,7 @@
           "distance_m": 0.025
         },
         "request_id": "8d5469ccc6944516904c6ad34ab178f7",
-        "proposal_id": "system0-c11-s219-v3-5d2153c1969fe74b"
+        "proposal_id": "policy-c11-s219-v3-5d2153c1969fe74b"
       }
     },
     "268": {
@@ -1831,7 +1831,7 @@
         "task": "episode_alpha",
         "request_id": "456fdd886ee84e7b96879551fbd7615a",
         "step_id": 268,
-        "owner": "system0",
+        "owner": "policy",
         "remaining_steps": 1232,
         "current_eef": {
           "left": {
@@ -1867,7 +1867,7 @@
             "link": "native_eef"
           }
         },
-        "system05": {
+        "monitor": {
           "current_subtask": "Press the middle button one time.",
           "committed_idx": 4,
           "instance_id": "s4_idx4"
@@ -1895,8 +1895,8 @@
             "rule": "Judge this loaded stroke once. Choose adequate loading now if uncertain or shallow. Reuse a confirmed receipt at completion; do not request another post-retreat visual check."
           }
         },
-        "system0_proposal": {
-          "proposal_id": "system0-c14-s268-v4-1e14d79012af7e1b",
+        "policy_proposal": {
+          "proposal_id": "policy-c14-s268-v4-1e14d79012af7e1b",
           "eef_trajectory": [
             {
               "left": {
@@ -2787,7 +2787,7 @@
           }
         },
         "request_id": "456fdd886ee84e7b96879551fbd7615a",
-        "proposal_id": "system0-c14-s268-v4-1e14d79012af7e1b"
+        "proposal_id": "policy-c14-s268-v4-1e14d79012af7e1b"
       }
     },
     "273": {
@@ -2795,7 +2795,7 @@
         "task": "episode_alpha",
         "request_id": "58dfb71e9993481e99390b010e0311a1",
         "step_id": 273,
-        "owner": "system0",
+        "owner": "policy",
         "remaining_steps": 1227,
         "current_eef": {
           "left": {
@@ -2831,7 +2831,7 @@
             "link": "native_eef"
           }
         },
-        "system05": {
+        "monitor": {
           "current_subtask": "Press the middle button one time.",
           "committed_idx": 4,
           "instance_id": "s4_idx4"
@@ -2859,8 +2859,8 @@
             "rule": "Judge this loaded stroke once. Choose adequate loading now if uncertain or shallow. Reuse a confirmed receipt at completion; do not request another post-retreat visual check."
           }
         },
-        "system0_proposal": {
-          "proposal_id": "system0-c15-s273-v4-d40666af150cc31c",
+        "policy_proposal": {
+          "proposal_id": "policy-c15-s273-v4-d40666af150cc31c",
           "eef_trajectory": [
             {
               "left": {
@@ -3808,7 +3808,7 @@
         "press_low_decision": "visual_confirmed",
         "steps": 32,
         "request_id": "58dfb71e9993481e99390b010e0311a1",
-        "proposal_id": "system0-c15-s273-v4-d40666af150cc31c"
+        "proposal_id": "policy-c15-s273-v4-d40666af150cc31c"
       }
     },
     "278": {
@@ -3816,7 +3816,7 @@
         "task": "episode_alpha",
         "request_id": "b1fd6c3db6a441d49feff5b54ce5da76",
         "step_id": 278,
-        "owner": "system0",
+        "owner": "policy",
         "remaining_steps": 1222,
         "current_eef": {
           "left": {
@@ -3852,7 +3852,7 @@
             "link": "native_eef"
           }
         },
-        "system05": {
+        "monitor": {
           "current_subtask": "Press the middle button one time.",
           "committed_idx": 4,
           "instance_id": "s4_idx4"
@@ -3880,8 +3880,8 @@
             "rule": "Judge this loaded stroke once. Choose adequate loading now if uncertain or shallow. Reuse a confirmed receipt at completion; do not request another post-retreat visual check."
           }
         },
-        "system0_proposal": {
-          "proposal_id": "system0-c20-s278-v4-4ff1e2373945c549",
+        "policy_proposal": {
+          "proposal_id": "policy-c20-s278-v4-4ff1e2373945c549",
           "eef_trajectory": [
             {
               "left": {
@@ -4829,7 +4829,7 @@
         "press_low_decision": "visual_confirmed",
         "steps": 31,
         "request_id": "b1fd6c3db6a441d49feff5b54ce5da76",
-        "proposal_id": "system0-c20-s278-v4-4ff1e2373945c549"
+        "proposal_id": "policy-c20-s278-v4-4ff1e2373945c549"
       }
     },
     "414": {
@@ -4837,7 +4837,7 @@
         "task": "episode_alpha",
         "request_id": "7790dc3b712d45f985f47f990f914414",
         "step_id": 414,
-        "owner": "system0",
+        "owner": "policy",
         "remaining_steps": 1086,
         "current_eef": {
           "left": {
@@ -4873,7 +4873,7 @@
             "link": "native_eef"
           }
         },
-        "system05": {
+        "monitor": {
           "current_subtask": "Press the middle button one time.",
           "committed_idx": 7,
           "instance_id": "s7_idx7"
@@ -4901,8 +4901,8 @@
             "rule": "Judge this loaded stroke once. Choose adequate loading now if uncertain or shallow. Reuse a confirmed receipt at completion; do not request another post-retreat visual check."
           }
         },
-        "system0_proposal": {
-          "proposal_id": "system0-c29-s414-v7-50a227e9a15a32c1",
+        "policy_proposal": {
+          "proposal_id": "policy-c29-s414-v7-50a227e9a15a32c1",
           "eef_trajectory": [
             {
               "left": {
@@ -5740,7 +5740,7 @@
           }
         },
         "request_id": "7790dc3b712d45f985f47f990f914414",
-        "proposal_id": "system0-c29-s414-v7-50a227e9a15a32c1"
+        "proposal_id": "policy-c29-s414-v7-50a227e9a15a32c1"
       }
     }
   },
@@ -5816,7 +5816,7 @@
           "link": "native_eef"
         }
       },
-      "source": "SYSTEM0_POLICY"
+      "source": "POLICY_ACTION"
     },
     {
       "before_step_id": 218,
@@ -5889,7 +5889,7 @@
           "link": "native_eef"
         }
       },
-      "source": "SYSTEM0_POLICY"
+      "source": "POLICY_ACTION"
     },
     {
       "before_step_id": 219,
@@ -6327,7 +6327,7 @@
           "link": "native_eef"
         }
       },
-      "source": "SYSTEM0_POLICY"
+      "source": "POLICY_ACTION"
     },
     {
       "before_step_id": 267,
@@ -6400,7 +6400,7 @@
           "link": "native_eef"
         }
       },
-      "source": "SYSTEM0_POLICY"
+      "source": "POLICY_ACTION"
     },
     {
       "before_step_id": 268,
@@ -7203,7 +7203,7 @@
           "link": "native_eef"
         }
       },
-      "source": "SYSTEM0_POLICY"
+      "source": "POLICY_ACTION"
     },
     {
       "before_step_id": 279,
@@ -7276,7 +7276,7 @@
           "link": "native_eef"
         }
       },
-      "source": "SYSTEM0_POLICY"
+      "source": "POLICY_ACTION"
     },
     {
       "before_step_id": 413,
@@ -7349,7 +7349,7 @@
           "link": "native_eef"
         }
       },
-      "source": "SYSTEM0_POLICY"
+      "source": "POLICY_ACTION"
     },
     {
       "before_step_id": 414,

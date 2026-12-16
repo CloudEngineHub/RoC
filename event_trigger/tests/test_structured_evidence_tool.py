@@ -17,7 +17,7 @@ from test_interaction_images import InteractionImageTests
 def evidence():
     fixture = InteractionImageTests()
     fixture.setUp()
-    fixture.packet["system05"] = dict(current_subtask="Press the left button one time.")
+    fixture.packet["monitor"] = dict(current_subtask="Press the left button one time.")
     yield fixture
     fixture.doCleanups()
 
@@ -154,7 +154,7 @@ def test_delivered_crop_reuses_same_target_all_turn_frames_but_not_other_goal(
     )
     # Explicit earlier reference 2 + original landmarks 3/4/5 + actual endpoint 6.
     assert sidecar["source_images"] == [r["after_images"][0] for r in evidence.rows[1:]]
-    evidence.packet["system05"]["current_subtask"] = "Press the middle button one time."
+    evidence.packet["monitor"]["current_subtask"] = "Press the middle button one time."
     frames = delivery.prepare(evidence.packet, evidence.rows, current_attached=True)
     assert frames[0]["role"] == "fixed_before"
     evidence.packet["episode_id"] = "another"
@@ -181,9 +181,9 @@ def test_receipt_references_are_lossless_and_do_not_modify_candidate():
     original = dict(
         new_execution_segments=[segment, dict(segment, start_tick=4, end_tick=7)],
         previous_result=segment,
-        system0_proposal=dict(commands=[[1, 2, 3]], proposal_id="current"),
+        policy_proposal=dict(commands=[[1, 2, 3]], proposal_id="current"),
     )
     result = compact(original)
     assert expand(result) == original
     assert len(json.dumps(result)) < len(json.dumps(original))
-    assert result["system0_proposal"] == original["system0_proposal"]
+    assert result["policy_proposal"] == original["policy_proposal"]

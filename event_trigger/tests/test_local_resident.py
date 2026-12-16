@@ -402,22 +402,22 @@ def test_receipt_destination_and_episode_index_are_not_weight_identity(monkeypat
     monkeypatch.setattr(bindings, "_resident_models", pool)
     monkeypatch.setattr(bindings, "_settings", None)
     monkeypatch.setattr(
-        bindings, "_create_system0", lambda *args: calls.append(args) or model
+        bindings, "_create_policy", lambda *args: calls.append(args) or model
     )
     settings = dict(
-        system0=dict(
+        policy=dict(
             factory="fixture:model",
             options=dict(provider_receipt_path="/first/receipt"),
         ),
-        system05=dict(factory="fixture:conditioner"),
+        monitor=dict(factory="fixture:conditioner"),
         environment=dict(factory="fixture:environment"),
     )
     try:
         bindings.configure(settings)
-        assert bindings.create_system0(dict(episode_index_offset=3)) is model
+        assert bindings.create_policy(dict(episode_index_offset=3)) is model
         pool.release(model)
-        settings["system0"]["options"]["provider_receipt_path"] = "/second/receipt"
-        assert bindings.create_system0(dict(episode_index_offset=17)) is model
+        settings["policy"]["options"]["provider_receipt_path"] = "/second/receipt"
+        assert bindings.create_policy(dict(episode_index_offset=17)) is model
         assert len(calls) == 1
         pool.release(model)
     finally:

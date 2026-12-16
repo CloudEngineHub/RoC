@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
-from event_trigger.bindings import System0Interface
+from event_trigger.bindings import PolicyInterface
 from event_trigger.model_lifecycle import ResidentModels
 from event_trigger.evaluation.resident_process import ResidentProcess
 from event_trigger.evaluation.resident_process import EpisodeHandle
@@ -42,7 +42,7 @@ class Backend:
 class ResidentModelTests(unittest.TestCase):
     def test_reuses_weights_resets_history_and_exact_nonconsecutive_index(self):
         raw = Backend()
-        model = System0Interface(raw)
+        model = PolicyInterface(raw)
         create = Mock(return_value=model)
         pool = ResidentModels()
         try:
@@ -69,7 +69,7 @@ class ResidentModelTests(unittest.TestCase):
 
     def test_rejects_overlapping_lease_and_changed_configuration(self):
         pool = ResidentModels()
-        model = pool.acquire({"checkpoint": "a"}, lambda: System0Interface(Backend()))
+        model = pool.acquire({"checkpoint": "a"}, lambda: PolicyInterface(Backend()))
         with self.assertRaises(RuntimeError):
             pool.acquire({"checkpoint": "a"}, Mock())
         pool.release(model)
@@ -81,7 +81,7 @@ class ResidentModelTests(unittest.TestCase):
         raw = Backend()
         raw.reset = lambda: None
         with self.assertRaises(RuntimeError):
-            System0Interface(raw).reset_episode(17)
+            PolicyInterface(raw).reset_episode(17)
 
     def test_episode_composition_installed_once(self):
         script = """

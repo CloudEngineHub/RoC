@@ -136,7 +136,7 @@ def batch_tokens(batch):
             key: sum(row[key] for row in reported) for key in fields
         },
         accounting="One latest cumulative snapshot per episode; cached input is within input and reasoning output is within output. Completed mean excludes pending, canceled, infrastructure-incomplete, missing-usage and explicitly marked network-rerun seeds from both numerator and denominator. Latest reported totals include their spent tokens.",
-        scope="GPT conversations only; excludes local System0/System0.5 compute",
+        scope="GPT conversations only; excludes local policy and monitor compute",
     )
 
 

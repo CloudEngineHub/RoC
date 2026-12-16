@@ -117,7 +117,7 @@ class ProgressEventReviewTests(unittest.TestCase):
             evidence=dict(progress_gain=0.001),
         )
         session = SimpleNamespace(
-            owner="system0",
+            owner="policy",
             model=SimpleNamespace(pending_actions=[1]),
             _submission_event=Mock(return_value=None),
             _operation_event=Mock(return_value=grasp),

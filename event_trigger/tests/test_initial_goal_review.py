@@ -17,12 +17,12 @@ from event_trigger.policy_agent.robodojo.skill.instruction_delivery import Instr
 
 class InitialSetupOrderTests(unittest.TestCase):
     def test_composed_setup_enables_transactions_before_first_observation(self):
-        from support import EnvironmentDouble, System0Double
+        from support import EnvironmentDouble, PolicyDouble
         from unittest.mock import Mock
         from event_trigger import bindings
 
         with TemporaryDirectory() as root:
-            native, model = EnvironmentDouble(), System0Double()
+            native, model = EnvironmentDouble(), PolicyDouble()
             native.setup = Mock()
             model.conditioner.language_generation_receipt = dict(
                 mode="etg_first", numeric_stride=1, scheduled_language=False
@@ -48,15 +48,15 @@ class InitialSetupOrderTests(unittest.TestCase):
                 run_dir=Path(root),
                 checkpoint=Path(root),
                 progress_config=Path(root),
-                system0_review_prefix=32,
+                policy_review_prefix=32,
                 task_name="generic_transfer",
             )
             with (
                 patch.object(bindings, "create_environment", return_value=native),
-                patch.object(bindings, "create_system0", return_value=model),
+                patch.object(bindings, "create_policy", return_value=model),
                 patch.object(
                     bindings,
-                    "reset_system0",
+                    "reset_policy",
                     side_effect=lambda model, index: model.reset(),
                 ),
             ):
@@ -67,7 +67,7 @@ class InitialSetupOrderTests(unittest.TestCase):
             self.assertEqual(len(model.pending_actions), 32)
             self.assertEqual(native.task.actuator_calls, [])
             self.assertEqual((native.task.take_action_cnt, model.step_count), (0, 0))
-            self.assertTrue(packet["system0_proposal"]["proposal_id"])
+            self.assertTrue(packet["policy_proposal"]["proposal_id"])
 
 
 class InitialGoalTests(unittest.TestCase):
@@ -75,7 +75,7 @@ class InitialGoalTests(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.s = s = session_double(tmp.name)
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for a in s.model.pending_actions:
             a[[6, 13]] = 1.0
 
@@ -92,7 +92,7 @@ class InitialGoalTests(unittest.TestCase):
         self.assertTrue(packet["initial_goal_review"])
         ticket = DecisionTicket(packet, composition().tool_specs(hybrid_direct=True))
         decision = dict(
-            mode="keep_system0",
+            mode="keep_policy",
             reason="Initial canonical goal matches visible scene",
             press_arms=[],
         )
@@ -101,7 +101,7 @@ class InitialGoalTests(unittest.TestCase):
         self.assertNotIn("proposal_id", response)
         current = deepcopy(packet)
         projected = model_view(packet)
-        self.assertNotIn("system0_proposal", projected)
+        self.assertNotIn("policy_proposal", projected)
         self.assertEqual(packet, current)
         projected["skill_route"] = dict(skill="robot-event-review")
         delivery = InstructionDelivery()
@@ -124,7 +124,7 @@ class InitialGoalTests(unittest.TestCase):
         packet = self.packet()
         ticket = DecisionTicket(packet, composition().tool_specs(hybrid_direct=True))
         response = ticket.bind(
-            dict(mode="keep_system0", reason="Goal matches", press_arms=[]), packet
+            dict(mode="keep_policy", reason="Goal matches", press_arms=[]), packet
         )
         with patch.object(
             s, "run_until_event", return_value={"delegated": True}
@@ -140,8 +140,8 @@ class InitialGoalTests(unittest.TestCase):
         packet = self.packet()
         self.assertNotIn("initial_goal_review", packet)
         self.assertEqual(packet["mixed_control"]["goals"], {"left": "acquire"})
-        self.assertNotIn("keep_system0", packet["allowed_decisions"])
-        self.assertIn("system0_proposal", model_view(packet))
+        self.assertNotIn("keep_policy", packet["allowed_decisions"])
+        self.assertIn("policy_proposal", model_view(packet))
         ticket = DecisionTicket(packet, composition().tool_specs(hybrid_direct=True))
         self.assertIn("assessment", ticket.branches["approve"]["properties"])
         self.assertEqual(s.task.actuator_calls, [])
@@ -151,7 +151,7 @@ class InitialGoalTests(unittest.TestCase):
         packet = self.packet()
         ticket = DecisionTicket(packet, composition().tool_specs(hybrid_direct=True))
         response = ticket.bind(
-            dict(mode="keep_system0", reason="Goal matches", press_arms=[]), packet
+            dict(mode="keep_policy", reason="Goal matches", press_arms=[]), packet
         )
         with s.bind_operation_review(response):
             reply = s.run_mixed_keep(response)
@@ -169,7 +169,7 @@ class InitialGoalTests(unittest.TestCase):
         s = self.s
         self.packet()
         response = dict(
-            mode="keep_system0",
+            mode="keep_policy",
             request_id=s.request_id,
             reason="Goal matches",
             evidence=evidence(s),

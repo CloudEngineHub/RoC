@@ -63,7 +63,7 @@ def due(session, arms=None):
     frames = directions(session)
     from .press_routine import enabled
 
-    if not enabled(session) or session.owner != "system0":
+    if not enabled(session) or session.owner != "policy":
         return []
     arms = session._press_arms() if arms is None else set(arms)
     ack = int(session.task.take_action_cnt)

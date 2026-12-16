@@ -73,7 +73,7 @@ class TurnInterception(unittest.TestCase):
             entry_step_id=0,
             outcome_verified=False,
         )
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for i, action in enumerate(s.model.pending_actions):
             action[[6, 13]] = 0.0
             action[[2, 9]] = ([0.09, 0.08, 0.07, 0.075][min(i, 3)], 0.1)
@@ -85,7 +85,7 @@ class TurnInterception(unittest.TestCase):
             if approved:
                 reply = s.run_approved_policy(mixed_response(s, "approve", 8))
             else:
-                reply = s.run_mixed_keep(mixed_response(s, "keep_system0"))
+                reply = s.run_mixed_keep(mixed_response(s, "keep_policy"))
         return reply
 
     def test_turn_stops_before_the_first_ascent_with_zero_extra_model_calls(self):
@@ -100,7 +100,7 @@ class TurnInterception(unittest.TestCase):
         self.assertNotIn("depth_extension", s.packet.get("press_review", {}))
         self.assertTrue(all("extra_down_m" not in row for row in depth.due(s)))
         self.assertFalse(s._press_profile["outcome_verified"])
-        self.assertEqual(s.owner, "system0")
+        self.assertEqual(s.owner, "policy")
 
     def test_a_previously_approved_prefix_cannot_hide_the_turn(self):
         self.reach_turn(approved=True)

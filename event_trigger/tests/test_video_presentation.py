@@ -12,9 +12,9 @@ class VideoPresentationTests(unittest.TestCase):
         return dict(
             step_id=10,
             request_id="request",
-            owner="system0",
+            owner="policy",
             current_eef=dict(left=pose, right=copy.deepcopy(pose)),
-            system0_proposal=dict(
+            policy_proposal=dict(
                 proposal_id="candidate", action_sha256="hash", execution_limit=32
             ),
         )
@@ -104,7 +104,7 @@ class VideoPresentationTests(unittest.TestCase):
             )
 
     def test_semantic_review_and_delegation_never_invent_a_prefix(self):
-        for mode in ("accept_transition", "keep_system0"):
+        for mode in ("accept_transition", "keep_policy"):
             event = event_record(self.packet(), dict(mode=mode), None, self.candidate())
             self.assertIsNone(event["selected_commands"])
             self.assertIsNone(event["unapproved_candidate_commands"])
@@ -112,7 +112,7 @@ class VideoPresentationTests(unittest.TestCase):
 
     def test_native_horizon_uses_valid_candidate_length(self):
         packet = self.packet()
-        packet["system0_proposal"]["execution_limit"] = 4
+        packet["policy_proposal"]["execution_limit"] = 4
         event = event_record(
             packet, dict(mode="approve", steps=4), self.execution(4), self.candidate()
         )
@@ -141,7 +141,7 @@ class VideoPresentationTests(unittest.TestCase):
         self.assertAlmostEqual(event["vectors"]["left"]["edit_offset_mm"][2], -2.0)
 
     def test_local_correction_does_not_become_whole_stage_takeover(self):
-        self.assertEqual(kind("eef", "system0"), "correction")
+        self.assertEqual(kind("eef", "policy"), "correction")
         self.assertEqual(kind("eef", "gpt"), "takeover")
         self.assertEqual(kind("accept_transition"), "semantic")
 

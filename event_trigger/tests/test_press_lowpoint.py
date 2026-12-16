@@ -115,7 +115,7 @@ class PressLowPointTests(unittest.TestCase):
         receipt = low.confirmed(self.s)
         self.assertEqual(receipt["basis"], "reviewed_loading_execution")
         self.assertFalse(receipt["retreated"])
-        r = mixed_response(self.s, "keep_system0", 1)
+        r = mixed_response(self.s, "keep_policy", 1)
         with self.assertRaises(ValueError):
             self.s._validate_interaction_handback(r)
 
@@ -132,9 +132,9 @@ class PressLowPointTests(unittest.TestCase):
         ticket = DecisionTicket(
             tools.request, composition().tool_specs(hybrid_direct=True)
         )
-        branch = ticket.branches["keep_system0"]
+        branch = ticket.branches["keep_policy"]
         self.assertNotIn("press_actuation_steps", branch["properties"])
-        r = mixed_response(s, "keep_system0", 1)
+        r = mixed_response(s, "keep_policy", 1)
         r.pop("press_actuation_steps", None)
         r["evidence"] = dict(
             reason="Reuse the recorded low-point visual receipt.",
@@ -220,7 +220,7 @@ class PressLowPointTests(unittest.TestCase):
         self.assertNotIn(
             "press_actuation_steps", ticket.branches["accept_transition"]["properties"]
         )
-        assessment = mixed_response(s, "keep_system0", 1)["assessment"]
+        assessment = mixed_response(s, "keep_policy", 1)["assessment"]
         decision = dict(
             mode="accept_transition",
             reason="Reuse the achieved loading receipt and accept the next occurrence.",
@@ -502,7 +502,7 @@ class LowPointLifecycleTests(unittest.TestCase):
 
         s = self.s
         packet = deepcopy(s.packet)
-        trajectory = packet["system0_proposal"]["eef_trajectory"]
+        trajectory = packet["policy_proposal"]["eef_trajectory"]
         # Measured EEF lags a commanded reversal: remaining loading is still
         # this stroke. Exercise both phase declarations through the real guard.
         for row, z in zip(trajectory, [0.067, 0.068, 0.072, 0.080]):

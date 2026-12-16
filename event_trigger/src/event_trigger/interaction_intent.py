@@ -154,7 +154,7 @@ def requests_press_intent(packet, mode):
     if request["target"] == "successor":
         return mode in ("handoff", "correct_successor")
     return mode in (
-        "keep_system0",
+        "keep_policy",
         "approve",
         "edit",
         "eef",

@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def latest_reference(packet, records, commits):
-    stage = packet.get("system05") or {}
+    stage = packet.get("monitor") or {}
     index, label = stage.get("committed_idx"), stage.get("current_subtask")
     stroke = (
         (packet.get("mixed_control") or {}).get("press_stroke")
@@ -81,7 +81,7 @@ def loading_context(packet, records):
         or (packet.get("press_review") or {}).get("stroke")
         or {}
     )
-    proposal = packet.get("system0_proposal") or {}
+    proposal = packet.get("policy_proposal") or {}
     trajectory = proposal.get("eef_trajectory") or []
     # Recorded actor_view_v2 inputs already carry the equivalent micrometre
     # table. Reuse that public representation; never query a scene for replay.

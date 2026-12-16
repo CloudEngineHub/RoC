@@ -24,7 +24,7 @@ def press_session(tmp_path, *, task="episode_alpha"):
         entry_step_id=0,
         outcome_verified=False,
     )
-    s._prepare_fresh_system0_proposal()
+    s._prepare_fresh_policy_proposal()
     s._next_event = dict(
         type="INITIAL_REVIEW", layer="SUBTASK", blocking=True, evidence={}
     )
@@ -55,11 +55,11 @@ def test_repeated_corrections_preserve_owner_candidate_and_goal(tmp_path, steps,
     for count in range(1, 5):
         inference = s.model.inference_count
         reply = correct(s, steps)
-        assert s.owner == "system0" and not s.takeovers
+        assert s.owner == "policy" and not s.takeovers
         assert s.task.take_action_cnt == count * steps
         assert s.model.inference_count == inference + 1
-        assert s.model.pending_actions and reply["packet"]["system0_proposal"]
-        assert reply["packet"]["owner"] == "system0"
+        assert s.model.pending_actions and reply["packet"]["policy_proposal"]
+        assert reply["packet"]["owner"] == "policy"
         assert len(s.reviews) == count
         assert s._condition_summary() == active
         assert not s.semantic_patches and not s.completion_events
@@ -74,7 +74,7 @@ def test_second_correction_with_uncertain_effect_does_not_escalate(tmp_path):
     r["press_actions"] = None
     with s.bind_operation_review(r):
         s.run_mixed_correction(r)
-    assert s.owner == "system0" and not s.takeovers
+    assert s.owner == "policy" and not s.takeovers
     assert s.task.take_action_cnt == 2
     assert "takeover" not in s.packet["allowed_decisions"]
 
@@ -87,7 +87,7 @@ def test_mixed_edit_and_eef_do_not_trigger_takeover(tmp_path):
     r["press_actions"] = None
     with s.bind_operation_review(r):
         s.run_mixed_correction(r)
-    assert s.owner == "system0" and not s.takeovers
+    assert s.owner == "policy" and not s.takeovers
     assert s.task.take_action_cnt == 2
 
 
@@ -95,7 +95,7 @@ def test_explicit_evidenced_takeover_remains_available(tmp_path):
     s = press_session(tmp_path)
     correct(s)
     correct(s)
-    assert s.owner == "system0" and not s.takeovers
+    assert s.owner == "policy" and not s.takeovers
     assert "takeover" in s.packet["allowed_decisions"]
     response = mixed_response(s, "takeover")
     response.update(reason=REPEATED, evidence=evidence(s))

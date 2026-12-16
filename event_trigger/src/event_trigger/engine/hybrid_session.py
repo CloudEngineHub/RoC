@@ -11,7 +11,7 @@ from event_trigger.engine.event_session import EventDrivenSession
 from event_trigger.engine.event_supervisor import ThreeEventDirectSession
 
 CAMERAS = ("cam_high", "cam_left_wrist", "cam_right_wrist")
-EXPERIENCE_SOURCES = ("SYSTEM0_POLICY", "GPT_ACTION", "GPT_RETURN_INITIAL_JOINTS")
+EXPERIENCE_SOURCES = ("POLICY_ACTION", "GPT_ACTION", "GPT_RETURN_INITIAL_JOINTS")
 
 
 def requires_action_prefix(event):
@@ -23,13 +23,13 @@ def requires_action_prefix(event):
     )
 
 
-def system0_decisions(event, *, grasp=None, step_id=None):
+def policy_decisions(event, *, grasp=None, step_id=None):
     if grasp is not None:
         modes = [
             "approve",
             "edit",
             "eef",
-            "keep_system0",
+            "keep_policy",
             "takeover",
             "repair_semantics",
             "stop",
@@ -48,10 +48,10 @@ def system0_decisions(event, *, grasp=None, step_id=None):
             for arm, goal in grasp.get("goals", {}).items()
         )
         if step_id <= grasp["entry_step_id"] or press_pending or release_pending:
-            modes.remove("keep_system0")
+            modes.remove("keep_policy")
         return modes
     modes = [
-        "keep_system0",
+        "keep_policy",
         "approve",
         "edit",
         "eef",
@@ -61,7 +61,7 @@ def system0_decisions(event, *, grasp=None, step_id=None):
         "stop",
     ]
     if requires_action_prefix(event):
-        modes.remove("keep_system0")
+        modes.remove("keep_policy")
     return modes
 
 
@@ -73,13 +73,13 @@ class HybridDirectSession(ActionReviewDirectSession):
         kwargs.update(
             full_goal_ownership=True,
             direct_grasp=True,
-            deliver_system0_history=True,
-            index_system0_history=False,
-            system0_edge_continuation_steps=0,
+            deliver_policy_history=True,
+            index_policy_history=False,
+            policy_edge_continuation_steps=0,
             require_initial_joint_return=True,
             require_verified_preclosure=False,
             grasp_trend_prefix=True,
-            system0_max_approved_steps=32,
+            policy_max_approved_steps=32,
         )
         super().__init__(*args, **kwargs)
 
@@ -177,27 +177,27 @@ class HybridDirectSession(ActionReviewDirectSession):
             feedback["endpoint_release"] = deepcopy(request["endpoint_release"])
         return deepcopy(feedback)
 
-    def _system0_prefix_max_steps(self, remaining_steps):
+    def _policy_prefix_max_steps(self, remaining_steps):
         if self._full_preview:
             return len(self.model.pending_actions)
         return min(int(remaining_steps), len(self.model.pending_actions))
 
-    def _system0_proposal_summary(self, directory):
+    def _policy_proposal_summary(self, directory):
         self._full_preview = True
         try:
-            proposal = super()._system0_proposal_summary(directory)
+            proposal = super()._policy_proposal_summary(directory)
         finally:
             self._full_preview = False
         if proposal is not None:
             proposal["tool_body_geometry"] = self._measured_tool_body_geometry()
             proposal.update(
                 schema="hybrid.robot_intent.v1",
-                execution_limit=self._system0_prefix_max_steps(
+                execution_limit=self._policy_prefix_max_steps(
                     int(self.task.step_lim - self.task.take_action_cnt)
                 ),
-                interpretation="Complete UNEXECUTED SYSTEM0 robot intent. Review primarily from the current main view and exact candidate; wrists and optional same-episode history supplement the assessment. Release a selected prefix, correct it, or take direct control based on plausible harmful target-state/task deviation. Each assessed prefix/edit discards its suffix and freshly replans without extra actuation. FK/nominal TCP do not prove contact; no future object simulation.",
+                interpretation="Complete UNEXECUTED Policy robot intent. Review primarily from the current main view and exact candidate; wrists and optional same-episode history supplement the assessment. Release a selected prefix, correct it, or take direct control based on plausible harmful target-state/task deviation. Each assessed prefix/edit discards its suffix and freshly replans without extra actuation. FK/nominal TCP do not prove contact; no future object simulation.",
             )
-            write_json(directory / "system0_action_review.json", proposal)
+            write_json(directory / "policy_action_review.json", proposal)
             self._archive_chunk(proposal)
         return proposal
 
@@ -282,11 +282,11 @@ class HybridDirectSession(ActionReviewDirectSession):
     def _validate_action_approval(self, **kwargs):
         decision = kwargs.pop("decision", None) or (
             getattr(self, "_mixed_response", None) or {}
-        ).get("mode", "keep_system0")
-        if decision not in ("keep_system0", "approve", "edit", "eef", "takeover"):
+        ).get("mode", "keep_policy")
+        if decision not in ("keep_policy", "approve", "edit", "eef", "takeover"):
             raise ValueError("Unknown original/corrected candidate review operation")
         n = kwargs.get("steps")
-        limit = self._system0_prefix_max_steps(
+        limit = self._policy_prefix_max_steps(
             int(self.task.step_lim - self.task.take_action_cnt)
         )
         if type(n) is not int or not 1 <= n <= limit:
@@ -303,7 +303,7 @@ class HybridDirectSession(ActionReviewDirectSession):
                 )
             ):
                 raise ValueError(
-                    "Full reviewed SYSTEM0 chunk changed; assess its new intent"
+                    "Full reviewed Policy chunk changed; assess its new intent"
                 )
         prediction = kwargs.get("prediction")
         if (
@@ -329,7 +329,7 @@ class HybridDirectSession(ActionReviewDirectSession):
                 decision=decision,
                 prediction=deepcopy(prediction),
                 decision_scope="selected_candidate_prefix"
-                if decision in ("keep_system0", "approve")
+                if decision in ("keep_policy", "approve")
                 else "corrected_candidate_prefix",
                 native_remaining_at_approval=int(
                     self.task.step_lim - self.task.take_action_cnt
@@ -348,7 +348,7 @@ class HybridDirectSession(ActionReviewDirectSession):
         self._check_evidence(evidence)
         review = self._validate_action_approval(
             request_id=request_id,
-            steps=self._system0_prefix_max_steps(
+            steps=self._policy_prefix_max_steps(
                 int(self.task.step_lim - self.task.take_action_cnt)
             ),
             proposal_id=proposal_id,
@@ -372,7 +372,7 @@ class HybridDirectSession(ActionReviewDirectSession):
         )
 
     def _archive_chunk(self, proposal=None):
-        if self.owner != "system0" or not self.model.pending_actions:
+        if self.owner != "policy" or not self.model.pending_actions:
             return
         serial = self._chunk_serial
         if any((c["source_chunk_serial"] == serial for c in self._chunks)):
@@ -380,10 +380,10 @@ class HybridDirectSession(ActionReviewDirectSession):
         actions = [np.asarray(a).tolist() for a in self.model.pending_actions]
         directory = self.output / "experience/chunks"
         directory.mkdir(parents=True, exist_ok=True)
-        path = directory / f"system0_{serial:06d}.json"
+        path = directory / f"policy_{serial:06d}.json"
         record = dict(
-            chunk_id=f"system0_{serial:06d}",
-            source="SYSTEM0_POLICY",
+            chunk_id=f"policy_{serial:06d}",
+            source="POLICY_ACTION",
             source_chunk_serial=serial,
             start_tick=int(self.task.take_action_cnt),
             actions_qpos=actions,
@@ -424,15 +424,15 @@ class HybridDirectSession(ActionReviewDirectSession):
             ):
                 raise ValueError("Evidence reference outside this episode")
 
-    def _prepare_fresh_system0_proposal(self):
-        super()._prepare_fresh_system0_proposal()
+    def _prepare_fresh_policy_proposal(self):
+        super()._prepare_fresh_policy_proposal()
         self._archive_chunk()
 
     def _replan_from_ingested_observation(self, condition):
         super()._replan_from_ingested_observation(condition)
         self._archive_chunk()
 
-    def _write_system0_experience_manifest(self):
+    def _write_policy_experience_manifest(self):
         return None
 
     def _write_experience(self):
@@ -463,7 +463,7 @@ class HybridDirectSession(ActionReviewDirectSession):
             raise RuntimeError(
                 "Experience must contain each native action exactly once"
             )
-        after = self._system0_observation_snapshot()
+        after = self._policy_observation_snapshot()
         if before["step_id"] != step - 1 or after["step_id"] != step:
             raise RuntimeError(
                 "Experience observation/action/observation boundaries differ"
@@ -506,7 +506,7 @@ class HybridDirectSession(ActionReviewDirectSession):
             physics_substeps=ticks,
             simulation_duration_s=ticks * float(self.task.scene.get_timestep()),
             chunk_id=chunk["chunk_id"]
-            if row["source"] in {"SYSTEM0_POLICY"} and chunk
+            if row["source"] in {"POLICY_ACTION"} and chunk
             else None,
             **pairs,
         )
@@ -515,7 +515,7 @@ class HybridDirectSession(ActionReviewDirectSession):
         append_record(self.output / "experience/transitions.jsonl", entry)
         return after
 
-    def _record_system0_step_experience(self, row, before):
+    def _record_policy_step_experience(self, row, before):
         self._record_experience(row, before)
 
     def _append_native_row(self, row):
@@ -588,7 +588,7 @@ class HybridDirectSession(ActionReviewDirectSession):
     def run_until_event(self, **kwargs):
         self._last_eef_feedback = None
         selected_steps = kwargs.get("steps")
-        limit = self._system0_prefix_max_steps(
+        limit = self._policy_prefix_max_steps(
             int(self.task.step_lim - self.task.take_action_cnt)
         )
         evidence = (self.current_event or {}).get("closure_evidence") or (
@@ -623,14 +623,14 @@ class HybridDirectSession(ActionReviewDirectSession):
                 or kwargs["proposal_id"] != snapshot["proposal"]["proposal_id"]
             ):
                 raise ValueError(
-                    "Stale proposal identifier in ordinary SYSTEM0 delegation"
+                    "Stale proposal identifier in ordinary Policy delegation"
                 )
             kwargs = dict(kwargs)
             kwargs.pop("proposal_id")
         return self._record_policy_segment(
-            "SYSTEM0_POLICY",
+            "POLICY_ACTION",
             getattr(self, "_mixed_response", None)
-            or dict(mode="keep_system0", **kwargs),
+            or dict(mode="keep_policy", **kwargs),
             lambda: super(HybridDirectSession, self).run_until_event(**kwargs),
         )
 
@@ -639,30 +639,30 @@ class HybridDirectSession(ActionReviewDirectSession):
         from .press_lowpoint import rearm_successor_after_loading
 
         rearm_successor_after_loading(self)
-        before = len(self.system0_prefix_replans)
+        before = len(self.policy_prefix_replans)
         event = super()._fresh_pre_action_event()
         if (
             self._contact_review_after_prefix
-            and len(self.system0_prefix_replans) > before
+            and len(self.policy_prefix_replans) > before
         ):
             self._contact_review_after_prefix = False
             event = self._continue_grasp_event(event)
             if event is None:
                 return None
-            event["prefix_replan"] = self.system0_prefix_replans[-1]
-            self.system0_prefix_replans[-1].update(
+            event["prefix_replan"] = self.policy_prefix_replans[-1]
+            self.policy_prefix_replans[-1].update(
                 gpt_review_trigger=event["type"],
-                resumed_normal_system0_without_review=False,
+                resumed_normal_policy_without_review=False,
             )
             write_json(
-                self.output / "system0_prefix_replans.json", self.system0_prefix_replans
+                self.output / "policy_prefix_replans.json", self.policy_prefix_replans
             )
         return event
 
     def _mixed_request(self):
         snapshot = self._action_review_snapshot
         if snapshot is None:
-            raise ValueError("Mixed control needs a current SYSTEM0 proposal")
+            raise ValueError("Mixed control needs a current Policy proposal")
         trajectory = [
             dict(
                 index=row["queue_index"],
@@ -737,10 +737,10 @@ class HybridDirectSession(ActionReviewDirectSession):
                     for (i, a) in enumerate(("left", "right"))
                 },
             )
-        if response["mode"] == "keep_system0" and "steps" in response and not takeover:
+        if response["mode"] == "keep_policy" and "steps" in response and not takeover:
             checked["mode"] = "approve"
             validate_dual_response(checked, request)
-        elif response["mode"] == "keep_system0" and not takeover:
+        elif response["mode"] == "keep_policy" and not takeover:
             # Delegation carries an assessment, not a selected motion prefix.
             from event_trigger.policy_agent.robodojo.robodojo_server.gate_assessment import (
                 validate_assessment,
@@ -758,11 +758,11 @@ class HybridDirectSession(ActionReviewDirectSession):
 
             validate(self, response)
         n = (
-            self._system0_prefix_max_steps(
+            self._policy_prefix_max_steps(
                 int(self.task.step_lim - self.task.take_action_cnt)
             )
             if takeover
-            or response["mode"] == "keep_system0"
+            or response["mode"] == "keep_policy"
             and "steps" not in response
             else response["steps"]
         )
@@ -777,12 +777,12 @@ class HybridDirectSession(ActionReviewDirectSession):
     def run_mixed_keep(self, response):
         if requires_action_prefix(self.current_event):
             raise ValueError(
-                "This action review requires approve with explicit steps, or edit/eef/takeover; keep_system0 is ordinary delegation only"
+                "This action review requires approve with explicit steps, or edit/eef/takeover; keep_policy is ordinary delegation only"
             )
         self._validate_mixed(response)
         if response["assessment"]["intent_status"] == "misaligned":
             raise ValueError(
-                "Ordinary System0 delegation cannot authorize explicitly misaligned task intent"
+                "Ordinary Policy delegation cannot authorize explicitly misaligned task intent"
             )
         self._hybrid_active = False
         self._mixed_response = deepcopy(response)
@@ -845,12 +845,12 @@ class HybridDirectSession(ActionReviewDirectSession):
 
         targets = press_targets(self, response, targets)
         self._last_eef_feedback = None
-        self._experience_before = self._system0_observation_snapshot()
+        self._experience_before = self._policy_observation_snapshot()
         try:
             reply = self._record_policy_segment(
                 "GPT_ACTION",
                 response,
-                lambda: self._execute_system0_edit(response, review, targets),
+                lambda: self._execute_policy_edit(response, review, targets),
             )
         finally:
             self._eef_request = None
@@ -861,7 +861,7 @@ class HybridDirectSession(ActionReviewDirectSession):
             return resume(self, response)
         return reply
 
-    def _execute_system0_edit(self, response, review, targets):
+    def _execute_policy_edit(self, response, review, targets):
         self._record_review(
             request_id=response["request_id"],
             decision=response["mode"],
@@ -869,7 +869,7 @@ class HybridDirectSession(ActionReviewDirectSession):
         )
         self._begin_grasp_continuation()
         self.history[-1]["response"].update(deepcopy(response))
-        discarded = self._discard_system0_suffix()
+        discarded = self._discard_policy_suffix()
         self._contact_review_after_prefix = False
         start = int(self.task.take_action_cnt)
         segment = dict(
@@ -883,7 +883,7 @@ class HybridDirectSession(ActionReviewDirectSession):
             prediction=review["prediction"],
             candidate_review=review,
             response=deepcopy(response),
-            discarded_system0_suffix=discarded,
+            discarded_policy_suffix=discarded,
             subtask_before=self._condition_summary(),
             steps=[],
         )
@@ -949,7 +949,7 @@ class HybridDirectSession(ActionReviewDirectSession):
                 break
             if int(self.task.take_action_cnt) != before_native + 1:
                 raise RuntimeError(
-                    "Edited SYSTEM0 command did not produce one native ACK"
+                    "Edited Policy command did not produce one native ACK"
                 )
             self.model.step_count += 1
             self._discarded_prepared_observation = False
@@ -986,7 +986,7 @@ class HybridDirectSession(ActionReviewDirectSession):
         write_json(self.output / "segments.json", self.segments)
         if self._terminal():
             return dict(result=self._finish("native_terminal"), packet=None)
-        self._prepare_fresh_system0_proposal()
+        self._prepare_fresh_policy_proposal()
         from .press_lowpoint import may_resume
 
         if may_resume(self, response, segment) and not response.get(
@@ -996,7 +996,7 @@ class HybridDirectSession(ActionReviewDirectSession):
         self._next_event = self._continue_grasp_event(
             self._fresh_pre_action_event()
         ) or dict(
-            type="SYSTEM0_EDIT_RESULT_REVIEW",
+            type="POLICY_EDIT_RESULT_REVIEW",
             layer="ACTION",
             blocking=True,
             evidence=dict(
@@ -1005,12 +1005,12 @@ class HybridDirectSession(ActionReviewDirectSession):
                 fresh_candidate=True,
             ),
         )
-        return dict(result=None, packet=self.publish("edited_system0_contact_review"))
+        return dict(result=None, packet=self.publish("edited_policy_contact_review"))
 
     def run_gpt_eef(self, response):
         self.native.controller.begin_eef_request(response["target"])
         self._begin_eef_request("GPT_ACTION", response)
-        self._experience_before = self._system0_observation_snapshot()
+        self._experience_before = self._policy_observation_snapshot()
         try:
             return self._record_policy_segment(
                 "GPT_ACTION",
@@ -1024,7 +1024,7 @@ class HybridDirectSession(ActionReviewDirectSession):
 
     def return_initial_joints(self, **kwargs):
         self._last_eef_feedback = None
-        self._experience_before = self._system0_observation_snapshot()
+        self._experience_before = self._policy_observation_snapshot()
         try:
             return self._record_policy_segment(
                 "GPT_RETURN_INITIAL_JOINTS",
@@ -1040,7 +1040,7 @@ class HybridDirectSession(ActionReviewDirectSession):
         return None
 
     def _operation_event(self):
-        if self.owner != "system0":
+        if self.owner != "policy":
             return None
         current = np.clip(self._grippers(), 0.0, 1.0).tolist()
         goal = self._condition_summary() or {}
@@ -1111,21 +1111,21 @@ class HybridDirectSession(ActionReviewDirectSession):
         # replenish here after that initial observation has been ingested.
         if (
             self._last_ingested_identity is not None
-            and self.owner == "system0"
+            and self.owner == "policy"
             and self.awaiting_successor is None
             and not self._terminal()
             and not self.model.pending_actions
         ):
-            self._prepare_fresh_system0_proposal()
+            self._prepare_fresh_policy_proposal()
         packet = super().publish(reason)
         for key in (
-            "same_episode_system0_experience",
-            "same_episode_system0_experience_index",
+            "same_episode_policy_experience",
+            "same_episode_policy_experience_index",
             "same_episode_direct_experience",
             "combined_policy_history",
             "direct_control_contract",
-            "system0_prefix_contract",
-            "system0_action_review_contract",
+            "policy_prefix_contract",
+            "policy_action_review_contract",
             "review_policy",
             "recovery",
         ):
@@ -1150,7 +1150,7 @@ class HybridDirectSession(ActionReviewDirectSession):
             if self.owner == "gpt"
             else "hybrid"
             if self._hybrid_active
-            else "system0"
+            else "policy"
         )
         packet["episode_experience"] = dict(
             manifest_path=str(self.output / "experience/manifest.json"),
@@ -1163,17 +1163,17 @@ class HybridDirectSession(ActionReviewDirectSession):
         packet["control_contract"] = dict(
             events=[
                 "acquisition_and_stage_press_review",
-                "system05_semantics",
+                "monitor_semantics",
                 "progress_anomaly",
             ],
-            review_horizon="complete current SYSTEM0 chunk",
-            system0_execution_limit=32,
-            system0_decisions=["keep_system0", "approve", "edit", "eef", "takeover"],
+            review_horizon="complete current Policy chunk",
+            policy_execution_limit=32,
+            policy_decisions=["keep_policy", "approve", "edit", "eef", "takeover"],
             interaction_review="approve an aligned exact prefix1..32; use a shorter prefix for closer observation; edit/eef1..5 for correction; hand back after verified acquisition or completed press and retreat",
-            chunk_end="discard suffix; fresh zero-action replan32; review only a fresh valid cue or independent semantic/progress event, otherwise resume ordinary System0",
+            chunk_end="discard suffix; fresh zero-action replan32; review only a fresh valid cue or independent semantic/progress event, otherwise resume ordinary Policy",
             direct="exclusive EEF, actor-selected length and explicit dual-arm poses/gripper commands",
-            handoff="whole approved System05 goal; exact initial joints; real System05 successor review",
-            robot_intent_provided=packet.get("system0_proposal") is not None,
+            handoff="whole approved Monitor goal; exact initial joints; real Monitor successor review",
+            robot_intent_provided=packet.get("policy_proposal") is not None,
         )
         if self.awaiting_successor is not None:
             packet["allowed_decisions"] = self._successor_decisions()
@@ -1192,7 +1192,7 @@ class HybridDirectSession(ActionReviewDirectSession):
                         "measured_finger_joints_m"
                     ]
         else:
-            packet["allowed_decisions"] = system0_decisions(
+            packet["allowed_decisions"] = policy_decisions(
                 packet.get("supervisor_event")
             )
         feedback = self._eef_feedback()
@@ -1242,8 +1242,8 @@ class HybridDirectSession(ActionReviewDirectSession):
                 "baseline_episode_index",
                 "checkpoint",
                 "progress_config",
-                "system0_horizon",
-                "system0_replan_steps",
+                "policy_horizon",
+                "policy_replan_steps",
                 "native_success_only",
                 "no_gt_policy_input",
             )
@@ -1258,7 +1258,7 @@ class HybridDirectSession(ActionReviewDirectSession):
             min_reversals=3,
             persistence=8,
         )
-        progress["persistent_recheck"] = "once per fresh SYSTEM0 proposal"
+        progress["persistent_recheck"] = "once per fresh Policy proposal"
         manifest.update(
             schema="hybrid.session_manifest.v1",
             hybrid_direct=True,
@@ -1270,10 +1270,10 @@ class HybridDirectSession(ActionReviewDirectSession):
             progress_events=progress,
             meaningful_gripper_drop=0.02,
             review_horizon=32,
-            system0_execution_limit=32,
+            policy_execution_limit=32,
             interaction_decision="acquisition_and_stage_press_review",
             gpt_release_length_selection=True,
-            robot_intent_scope="complete chunk during SYSTEM0 ownership only",
+            robot_intent_scope="complete chunk during Policy ownership only",
             history_format="shared observation-action-observation and direct execution NPZ",
             gpt_context_protocol=dict(
                 persistent_agent_thread=True,
@@ -1285,7 +1285,7 @@ class HybridDirectSession(ActionReviewDirectSession):
                 full_diagnostics="observation_full.json",
                 previous_observation_and_result=False,
             ),
-            handoff="whole approved System05 goal; exact episode initial joints; actual System05 successor review and fresh SYSTEM0 replan",
+            handoff="whole approved Monitor goal; exact episode initial joints; actual Monitor successor review and fresh Policy replan",
             initial_joint_tolerance_rad=0.003,
             visibility_evaluation_rule="missing visibility does not authorize early termination; actor stop requires explicitly configured irreversible failure criteria",
             completion_proof="GPT assessment of actual RGB/ACK; host verifies identity and evidence references",
@@ -1321,7 +1321,7 @@ class HybridDirectSession(ActionReviewDirectSession):
                 "completion_events",
                 "owner_at_end",
                 "unresolved_takeover",
-                "no_system0_execution_during_takeover",
+                "no_policy_execution_during_takeover",
                 "successor_queries",
                 "awaiting_successor_approval",
                 "task_completion_review",
@@ -1344,11 +1344,11 @@ class HybridDirectSession(ActionReviewDirectSession):
             experience_native_steps=len(self._experience),
             executed_steps_by_source=counts,
             review_horizon=32,
-            system0_execution_limit=32,
+            policy_execution_limit=32,
             interaction_decision="acquisition_and_stage_press_review",
             gpt_release_length_selection=True,
-            assessed_system0_chunks=len(self.action_reviews),
-            system0_chunk_replans=len(self.system0_prefix_replans),
+            assessed_policy_chunks=len(self.action_reviews),
+            policy_chunk_replans=len(self.policy_prefix_replans),
         )
         return result
 

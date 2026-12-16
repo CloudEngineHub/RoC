@@ -227,11 +227,11 @@ def test_readonly_model_replay_copies_public_images_and_rejects_future_evidence(
         episode_id="public-episode",
         request_id="same-request",
         step_id=9,
-        owner="system0",
+        owner="policy",
         press_review=dict(states=dict(left="loading")),
-        system05=dict(instance_id="same-stage"),
+        monitor=dict(instance_id="same-stage"),
         skill_route=dict(skill="robot-grasp-mix"),
-        system0_proposal=dict(
+        policy_proposal=dict(
             proposal_id="exact",
             candidate_motion_columns=["action"],
             candidate_motion_units={"action": "index"},

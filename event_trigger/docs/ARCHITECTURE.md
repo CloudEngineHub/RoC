@@ -1,6 +1,6 @@
 # Control cycle
 
-The [controller](../src/event_trigger/engine/combined_session.py) coordinates a policy (`System0`), a monitor (`System05`), and a reasoning agent. [`attached_system05`](../src/event_trigger/bindings.py) connects the controller to the policy’s monitor instance. Both components read the same subtask history.
+The [controller](../src/event_trigger/engine/combined_session.py) coordinates the low-level policy, online task-state monitor, and high-level reasoning agent. [`attached_monitor`](../src/event_trigger/bindings.py) connects the controller to the policy’s monitor instance. Both components read the same subtask history.
 
 ## Action prediction
 

@@ -102,7 +102,7 @@ def test_invalid_late_leg_or_authorization_fails_before_first_ack(invalid):
             action.pop("until_target")
             action["steps"] = 5
         if invalid == "mixed":
-            session.owner = "system0"
+            session.owner = "policy"
         if invalid == "horizon":
             session.task.step_lim = 8
         before = len(session.reviews)

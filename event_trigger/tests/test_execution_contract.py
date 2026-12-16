@@ -41,7 +41,7 @@ from event_trigger.engine.direct_input import native_response
 from event_trigger.engine.action_history import validate_original_eef_response
 from event_trigger.engine.direct_step_limit import validate_steps
 from event_trigger.engine.subtask_transactions import SubtaskCommitSession
-from event_trigger.engine.successor_transactions import System05SuccessorDirectSession
+from event_trigger.engine.successor_transactions import MonitorSuccessorDirectSession
 from event_trigger.policy_agent.robodojo.robodojo_server.gpt_only_client import validate_action
 from event_trigger.policy_agent.robodojo.robodojo_server.client import RoboDojoTools
 
@@ -57,7 +57,7 @@ class ExecutionContractTests(unittest.TestCase):
         self.session = session_double(self.temporary.name)
 
     def prepare(self):
-        self.session._prepare_fresh_system0_proposal()
+        self.session._prepare_fresh_policy_proposal()
         self.session._next_event = self.session._operation_event()
         return self.session.publish("synthetic candidate review")
 
@@ -67,7 +67,7 @@ class ExecutionContractTests(unittest.TestCase):
     def test_preview_requeues_first_action_and_executes_without_reingestion(self):
         session = self.session
         actuator = session.task.take_action
-        session._prepare_fresh_system0_proposal()
+        session._prepare_fresh_policy_proposal()
         generated = session.model.generated_chunks[0]
         self.assertEqual(len(session.model.pending_actions), 32)
         for queued, expected in zip(session.model.pending_actions, generated):
@@ -78,7 +78,7 @@ class ExecutionContractTests(unittest.TestCase):
         self.assertEqual(len(session.model.observations), 1)
         self.assertEqual(len(session.model.progress_submissions), 1)
         self.assertEqual(session.task.take_action, actuator)
-        CombinedSession._execute_system0_policy_step(session, session.task.get_obs())
+        CombinedSession._dispatch_policy_action(session, session.task.get_obs())
         np.testing.assert_array_equal(session.task.actuator_calls[0], generated[0])
         self.assertEqual(
             (session.task.take_action_cnt, session.model.step_count), (1, 1)
@@ -86,12 +86,12 @@ class ExecutionContractTests(unittest.TestCase):
         self.assertEqual(len(session.model.pending_actions), 31)
         self.assertEqual(len(session.model.observations), 1)
         self.assertEqual(len(session.model.progress_submissions), 1)
-        self.assertIsNone(session._system0_preview_prepared_for)
+        self.assertIsNone(session._policy_preview_prepared_for)
 
     def test_replan_reuses_ingested_observation_and_restores_all_temporary_hooks(self):
         session = self.session
-        session._prepare_fresh_system0_proposal()
-        session._discard_system0_suffix()
+        session._prepare_fresh_policy_proposal()
+        session._discard_policy_suffix()
         hooks = {
             name: getattr(session.model, name)
             for name in (
@@ -115,7 +115,7 @@ class ExecutionContractTests(unittest.TestCase):
         for name, hook in hooks.items():
             self.assertEqual(getattr(session.model, name), hook)
         self.assertEqual(session.task.take_action, actuator)
-        session._discard_system0_suffix()
+        session._discard_policy_suffix()
         session.model.fail_step = True
         with self.assertRaises(RuntimeError):
             SubtaskCommitSession._replan_from_ingested_observation(session, revised)
@@ -124,7 +124,7 @@ class ExecutionContractTests(unittest.TestCase):
         self.assertEqual(session.task.take_action, actuator)
         self.assertEqual(len(session.model.observations), 1)
         with self.assertRaises(RuntimeError):
-            CombinedSession._prepare_fresh_system0_proposal(session)
+            CombinedSession._prepare_fresh_policy_proposal(session)
         self.assertEqual(session.task.take_action, actuator)
         self.assertEqual(session.task.actuator_calls, [])
 
@@ -148,7 +148,7 @@ class ExecutionContractTests(unittest.TestCase):
         options = dict(
             request_id=session.request_id,
             steps=1,
-            proposal_id=session.packet["system0_proposal"]["proposal_id"],
+            proposal_id=session.packet["policy_proposal"]["proposal_id"],
             prediction=self.prediction(),
         )
         session._validate_action_approval(**options)
@@ -163,9 +163,9 @@ class ExecutionContractTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 session._validate_action_approval(**options)
             setattr(session, field, old)
-        session._system0_preview_prepared_for = (1, 0)
+        session._policy_preview_prepared_for = (1, 0)
         with self.assertRaises(RuntimeError):
-            CombinedSession._execute_system0_policy_step(
+            CombinedSession._dispatch_policy_action(
                 session, session.task.get_obs()
             )
         self.assertEqual(len(session.model.pending_actions), 32)
@@ -199,16 +199,16 @@ class ExecutionContractTests(unittest.TestCase):
         response["assessment"]["intent_status"] = "misaligned"
         with self.assertRaisesRegex(ValueError, "Direct recovery requires"):
             tools.act(str(tools.observation_path), response)
-        self.assertEqual(self.session.owner, "system0")
+        self.assertEqual(self.session.owner, "policy")
         self.assertEqual(self.session.task.take_action_cnt, 2)
 
-    def test_selected_system0_prefix_discards_suffix_and_replans_with_zero_extra_actions(
+    def test_selected_policy_prefix_discards_suffix_and_replans_with_zero_extra_actions(
         self,
     ):
         session = self.session
         self.prepare()
         old_chunk = session.model.generated_chunks[0]
-        proposal = session.packet["system0_proposal"]["proposal_id"]
+        proposal = session.packet["policy_proposal"]["proposal_id"]
         reply = session.run_until_event(
             request_id=session.request_id,
             reason="Review after two real ACKs",
@@ -226,7 +226,7 @@ class ExecutionContractTests(unittest.TestCase):
         self.assertEqual(len(session.model.pending_actions), 32)
         self.assertEqual(session.model.inference_count, 2)
         self.assertEqual(len(session.model.observations), 3)
-        receipt = session.system0_prefix_replans[-1]
+        receipt = session.policy_prefix_replans[-1]
         self.assertEqual(
             (
                 receipt["executed_steps"],
@@ -236,7 +236,7 @@ class ExecutionContractTests(unittest.TestCase):
             (2, 30, 0),
         )
         self.assertNotEqual(
-            reply["packet"]["system0_proposal"]["proposal_id"], proposal
+            reply["packet"]["policy_proposal"]["proposal_id"], proposal
         )
         self.assertEqual(len(session._experience), 2)
         np.testing.assert_array_equal(
@@ -273,16 +273,16 @@ class ExecutionContractTests(unittest.TestCase):
             prediction=self.prediction(),
             decision="edit",
         )
-        session._experience_before = session._system0_observation_snapshot()
-        reply = session._execute_system0_edit(response, review, targets)
+        session._experience_before = session._policy_observation_snapshot()
+        reply = session._execute_policy_edit(response, review, targets)
         self.assertEqual(len(session.task.actuator_calls), 2)
         self.assertEqual(len(session.model.pending_actions), 32)
-        self.assertEqual(session.segments[-1]["discarded_system0_suffix"], 32)
+        self.assertEqual(session.segments[-1]["discarded_policy_suffix"], 32)
         self.assertEqual(len(session._experience), 2)
         self.assertEqual([t["source"] for t in session._experience], ["GPT_ACTION"] * 2)
         self.assertEqual(len(session.model.observations), 3)
         self.assertNotEqual(
-            reply["packet"]["system0_proposal"]["proposal_id"], response["proposal_id"]
+            reply["packet"]["policy_proposal"]["proposal_id"], response["proposal_id"]
         )
         for index, action in enumerate(session.task.actuator_calls):
             self.assertEqual(
@@ -303,7 +303,7 @@ class ExecutionContractTests(unittest.TestCase):
         self.assertEqual(len(session.model.pending_actions), 32)
         self.assertEqual(session._policy_history[-1]["response"], response)
         self.assertEqual(session._policy_history[-1]["executed_steps"], 1)
-        self.assertEqual(session.owner, "system0")
+        self.assertEqual(session.owner, "policy")
 
     def test_direct_one_to_five_requires_explicit_booleans_and_remaining_horizon(self):
         session = self.session
@@ -343,7 +343,7 @@ class ExecutionContractTests(unittest.TestCase):
         self.assertEqual(response, original)
         self.assertEqual(converted["steps"], response["steps"])
         self.assertEqual(session.task.actuator_calls, [])
-        session._discard_system0_suffix()
+        session._discard_policy_suffix()
         session.owner = "gpt"
         active = session._condition_summary()
         session.takeover = dict(
@@ -451,10 +451,10 @@ class ExecutionContractTests(unittest.TestCase):
                     RoboDojoTools.correction_targets(candidate, invalid)
         self.assertEqual(session.task.actuator_calls, [])
 
-    def test_whole_goal_memory_queries_real_system05_then_exact_successor_handoff(self):
+    def test_whole_goal_memory_queries_real_monitor_then_exact_successor_handoff(self):
         session = self.session
         self.prepare()
-        session._discard_system0_suffix()
+        session._discard_policy_suffix()
         session.owner = "gpt"
         active = session._condition_summary()
         session.takeover = dict(
@@ -516,7 +516,7 @@ class ExecutionContractTests(unittest.TestCase):
             evidence=proof,
             completed=completed,
         )
-        self.assertIsInstance(session, System05SuccessorDirectSession)
+        self.assertIsInstance(session, MonitorSuccessorDirectSession)
         self.assertEqual(session.owner, "gpt")
         self.assertEqual(session._condition_summary()["current_subtask"], GOAL)
         self.assertEqual(
@@ -535,7 +535,7 @@ class ExecutionContractTests(unittest.TestCase):
         session.model.conditioner.successor_text = SUCCESSOR
         session.retry_successor(
             request_id=session.request_id,
-            reason="Review a fresh real System05 proposal",
+            reason="Review a fresh real Monitor proposal",
             evidence=evidence(session),
         )
         old_proposal_id = proposal_id
@@ -564,13 +564,13 @@ class ExecutionContractTests(unittest.TestCase):
         with patch.object(session, "run_until_event", resume):
             session.handoff(
                 request_id=session.request_id,
-                reason="Approve the actual System05 proposal",
+                reason="Approve the actual Monitor proposal",
                 evidence=evidence(session),
                 proposal_id=proposal_id,
                 next_text=SUCCESSOR,
             )
         self.assertIsNone(session.awaiting_successor)
-        self.assertEqual(session.owner, "system0")
+        self.assertEqual(session.owner, "policy")
         self.assertIsNone(session.takeover)
         self.assertEqual(session._condition_summary()["current_subtask"], SUCCESSOR)
         self.assertEqual(
@@ -589,7 +589,7 @@ class ExecutionContractTests(unittest.TestCase):
         session = self.session
         session.model.progress_stride = 2
         self.prepare()
-        CombinedSession._execute_system0_policy_step(session, session.task.get_obs())
+        CombinedSession._dispatch_policy_action(session, session.task.get_obs())
         self.assertEqual(session.model.step_count, 1)
         calls_before = len(session.model.progress_submissions)
         events = []
@@ -655,10 +655,10 @@ class ExecutionContractTests(unittest.TestCase):
                 proposal_id=proposal,
             )
         self.assertEqual(events[-1], ("history", 1, 2))
-        self.assertEqual(session.owner, "system0")
+        self.assertEqual(session.owner, "policy")
         self.assertEqual(len(session.model.pending_actions), 32)
         self.assertEqual(len(session.model.progress_submissions), calls_before)
-        CombinedSession._execute_system0_policy_step(session, session.task.get_obs())
+        CombinedSession._dispatch_policy_action(session, session.task.get_obs())
         session._ingest_before_external_action()
         self.assertEqual(
             (session.task.take_action_cnt, session.model.step_count), (2, 2)

@@ -38,8 +38,8 @@ def pending(tmp_path, monkeypatch):
         episode_id="one-scene",
         request_id="exact-request",
         step_id=1959,
-        owner="system0",
-        system05=dict(instance_id="current-stage"),
+        owner="policy",
+        monitor=dict(instance_id="current-stage"),
         mixed_control=dict(entry_step_id=1900, goals=dict(left="press")),
     )
     atomic(native / "input.json", packet)

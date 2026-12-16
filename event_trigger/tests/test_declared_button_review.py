@@ -24,7 +24,7 @@ class DeclaredButtonReviewTests(unittest.TestCase):
         s.task.ownrobot.state[[6, 13]] = 0.0
         s.task.ownrobot.state[[2, 9]] = 0.1
         s.native.last_obs = s.native.observation()
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for action in s.model.pending_actions:
             action[[6, 13]] = 0.0
             action[[2, 9]] = [0.09, 0.1]
@@ -57,7 +57,7 @@ class DeclaredButtonReviewTests(unittest.TestCase):
         key = s.current_event["evidence"]["presses"][0]["key"]
         self.assertEqual(key, [s._chunk_serial, "left", "declared_button_descent"])
         actions = [a.copy() for a in list(s.model.pending_actions)[:steps]]
-        proposal = s.packet["system0_proposal"]["proposal_id"]
+        proposal = s.packet["policy_proposal"]["proposal_id"]
         decision = dict(
             mode="approve",
             reason="Continue aligned button approach",
@@ -72,7 +72,7 @@ class DeclaredButtonReviewTests(unittest.TestCase):
         np.testing.assert_array_equal(s.task.actuator_calls, actions)
         self.assertEqual(len(s._experience), steps)
         self.assertFalse(result["rollout_finished"])
-        self.assertNotEqual(s.packet["system0_proposal"]["proposal_id"], proposal)
+        self.assertNotEqual(s.packet["policy_proposal"]["proposal_id"], proposal)
         self.assertEqual(s._mixed_grasp["goals"], {"left": "press"})
 
     def test_declared_button_approval_executes_exact_fourteen_command_prefix(self):
@@ -276,11 +276,11 @@ class DeclaredButtonReviewTests(unittest.TestCase):
             action[2] = 0.08
         tools._packet(dict(result=None, packet=s.publish("A fresh downward candidate")))
         before = s.task.take_action_cnt
-        candidate = tools.request["system0_proposal"]["proposal_id"]
+        candidate = tools.request["policy_proposal"]["proposal_id"]
         queue = [a.copy() for a in s.model.pending_actions]
         result = decide(
             dict(
-                mode="keep_system0",
+                mode="keep_policy",
                 reason="Old effect is visually verified",
                 steps=3,
                 assessment=assessment(step=before),
@@ -290,7 +290,7 @@ class DeclaredButtonReviewTests(unittest.TestCase):
         self.assertEqual(s.task.take_action_cnt, before)
         self.assertEqual(len(s.task.actuator_calls), before)
         np.testing.assert_array_equal(list(s.model.pending_actions), queue)
-        self.assertEqual(result["system0_proposal"]["proposal_id"], candidate)
+        self.assertEqual(result["policy_proposal"]["proposal_id"], candidate)
         self.assertEqual(result["mixed_control"]["entry_step_id"], before)
         self.assertIn("complete_subtask", result["allowed_decisions"])
         self.assertEqual(

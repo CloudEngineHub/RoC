@@ -16,7 +16,7 @@ from event_trigger.policy_agent.robodojo.robodojo_server.gate_assessment import 
 def prepare(path):
     composition()
     session = session_double(path)
-    session._prepare_fresh_system0_proposal()
+    session._prepare_fresh_policy_proposal()
     session._next_event = session._operation_event()
     packet = session.publish("Synthetic candidate review")
     response = mixed_response(session, "approve", 3)
@@ -48,7 +48,7 @@ def test_motion_verdict_binds_exact_candidate_without_claiming_prior_effect(tmp_
         decision["press_arms"] = []
     validate_shape({"decision": decision}, ticket.schema)
     bound = ticket.bind(decision, packet)
-    assert bound["proposal_id"] == packet["system0_proposal"]["proposal_id"]
+    assert bound["proposal_id"] == packet["policy_proposal"]["proposal_id"]
     assert bound["assessment"]["execution_status"] == (
         "not_started" if packet["step_id"] == 0 else "uncertain"
     )
@@ -79,7 +79,7 @@ def test_compact_ticket_round_trip_and_legacy_compatibility(tmp_path):
     validate_shape({"decision": decision}, ticket.schema)
     bound = ticket.bind(decision, packet)
     assert bound["assessment"] == decision["assessment"]
-    assert bound["proposal_id"] == packet["system0_proposal"]["proposal_id"]
+    assert bound["proposal_id"] == packet["policy_proposal"]["proposal_id"]
     full = mixed_response(session, "approve", 3)["assessment"]
     legacy = dict(decision, assessment=full)
     validate_shape({"decision": legacy}, ticket.schema)
@@ -102,7 +102,7 @@ def test_prefix_binds_only_stated_evidence_on_the_current_stage(tmp_path):
     expected = dict(
         short,
         reason=facts["intent_evidence"],
-        assessment=dict(facts, current_subgoal=packet["system05"]["current_subtask"]),
+        assessment=dict(facts, current_subgoal=packet["monitor"]["current_subtask"]),
     )
     assert ticket.bind(short, packet) == ticket.bind(expected, packet)
     for invalid in (

@@ -17,9 +17,9 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         *args,
         policy_notes: Path | None = None,
         full_goal_ownership: bool = False,
-        deliver_system0_history: bool | None = None,
-        index_system0_history: bool = False,
-        system0_edge_continuation_steps: int = 0,
+        deliver_policy_history: bool | None = None,
+        index_policy_history: bool = False,
+        policy_edge_continuation_steps: int = 0,
         require_initial_joint_return: bool = False,
         require_verified_preclosure: bool = False,
         direct_grasp: bool = False,
@@ -27,27 +27,27 @@ class ThreeEventDirectSession(SubtaskCommitSession):
     ):
         super().__init__(*args, **kwargs)
         self.full_goal_ownership = bool(full_goal_ownership)
-        self.deliver_system0_history = (
+        self.deliver_policy_history = (
             not self.full_goal_ownership
-            if deliver_system0_history is None
-            else bool(deliver_system0_history)
+            if deliver_policy_history is None
+            else bool(deliver_policy_history)
         )
-        self.index_system0_history = bool(index_system0_history)
-        if self.index_system0_history and (not self.deliver_system0_history):
+        self.index_policy_history = bool(index_policy_history)
+        if self.index_policy_history and (not self.deliver_policy_history):
             raise ValueError(
-                "Indexed SYSTEM0 history requires raw SYSTEM0 history delivery"
+                "Indexed Policy history requires raw Policy history delivery"
             )
-        self.system0_edge_continuation_steps = int(system0_edge_continuation_steps)
-        if self.system0_edge_continuation_steps < 0:
-            raise ValueError("SYSTEM0 edge continuation steps must be non-negative")
-        if self.system0_edge_continuation_steps and (not self.index_system0_history):
+        self.policy_edge_continuation_steps = int(policy_edge_continuation_steps)
+        if self.policy_edge_continuation_steps < 0:
+            raise ValueError("Policy edge continuation steps must be non-negative")
+        if self.policy_edge_continuation_steps and (not self.index_policy_history):
             raise ValueError(
-                "SYSTEM0 edge continuations require indexed SYSTEM0 history"
+                "Policy edge continuations require indexed Policy history"
             )
         self.require_initial_joint_return = bool(require_initial_joint_return)
         self.require_verified_preclosure = bool(require_verified_preclosure)
         self.direct_grasp = bool(direct_grasp)
-        self.owner = "system0"
+        self.owner = "policy"
         self.owner_epoch = 0
         self.semantic_version = 0
         self.takeover = None
@@ -77,25 +77,25 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         self._direct_gripper_min_stationary_steps = 10
         self._direct_gripper_stationary_position_m = 0.002
         self._direct_gripper_stationary_angle_rad = 0.02
-        self._system0_experience = []
-        self._system0_history_delivered = 0
-        self._system0_index_delivered_takeover_id = None
+        self._policy_experience = []
+        self._policy_history_delivered = 0
+        self._policy_index_delivered_takeover_id = None
         self._initial_arm_qpos = None
         self._initial_joint_return_status = None
 
     @property
-    def _system0_experience_root(self):
-        return self.output / "system0_experience"
+    def _policy_experience_root(self):
+        return self.output / "policy_experience"
 
     @property
-    def _system0_experience_manifest(self):
-        return self._system0_experience_root / "manifest.json"
+    def _policy_experience_manifest(self):
+        return self._policy_experience_root / "manifest.json"
 
     @property
-    def _system0_experience_index_path(self):
-        return self._system0_experience_root / "mechanical_index.json"
+    def _policy_experience_index_path(self):
+        return self._policy_experience_root / "mechanical_index.json"
 
-    def _system0_observation_snapshot(self):
+    def _policy_observation_snapshot(self):
         """Copy the permitted robot/RGB observation at one real ACK boundary."""
         return dict(
             step_id=int(self.task.take_action_cnt),
@@ -125,24 +125,24 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             )
         return result
 
-    def _record_system0_experience(self, *, row, before):
+    def _record_policy_experience(self, *, row, before):
         """Save an unlabeled observation-action-observation transition."""
-        if self.owner != "system0" or self.native is None:
+        if self.owner != "policy" or self.native is None:
             return
         step = int(self.task.take_action_cnt)
         existing = next(
             (
                 item
-                for item in self._system0_experience
+                for item in self._policy_experience
                 if int(item["after_step_id"]) == step
             ),
             None,
         )
         if existing is not None:
             return
-        directory = self._system0_experience_root / "transitions" / f"step_{step:06d}"
+        directory = self._policy_experience_root / "transitions" / f"step_{step:06d}"
         directory.mkdir(parents=True, exist_ok=True)
-        after = self._system0_observation_snapshot()
+        after = self._policy_observation_snapshot()
         (before_images, after_images) = ([], [])
         for camera in ("cam_high", "cam_left_wrist", "cam_right_wrist"):
             before_path = directory / f"before_{camera}.png"
@@ -156,7 +156,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             return
         commanded = [float(action[6]), float(action[13])]
         entry = dict(
-            transition_id=f"system0_transition_{int(before['step_id']):06d}_{step:06d}",
+            transition_id=f"policy_transition_{int(before['step_id']):06d}_{step:06d}",
             before_step_id=int(before["step_id"]),
             after_step_id=step,
             model_step=int(self.model.step_count),
@@ -169,52 +169,52 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             measured_eef_motion=self._eef_motion(
                 before["current_eef"], after["current_eef"]
             ),
-            executed_system0_action=action,
+            executed_policy_action=action,
             action_type=row.get("action_type"),
             commanded_grippers=commanded,
-            interpretation="raw same-episode motion calibration only: compare before/after RGB with measured EEF motion and the executed System0 action",
+            interpretation="raw same-episode motion calibration only: compare before/after RGB with measured EEF motion and the executed Policy action",
         )
-        self._system0_experience.append(entry)
-        self._system0_experience.sort(key=lambda item: int(item["after_step_id"]))
-        self._write_system0_experience_manifest()
+        self._policy_experience.append(entry)
+        self._policy_experience.sort(key=lambda item: int(item["after_step_id"]))
+        self._write_policy_experience_manifest()
 
-    def _record_system0_step_experience(self, row, before):
-        if not self.deliver_system0_history:
+    def _record_policy_step_experience(self, row, before):
+        if not self.deliver_policy_history:
             return
         action = row.get("action")
         if action is None:
             return
-        self._record_system0_experience(row=row, before=before)
+        self._record_policy_experience(row=row, before=before)
 
-    def _write_system0_experience_manifest(self):
+    def _write_policy_experience_manifest(self):
         write_json(
-            self._system0_experience_manifest,
+            self._policy_experience_manifest,
             dict(
-                schema="system0.same_episode_action_image_history.v6",
+                schema="policy.same_episode_action_image_history.v6",
                 seed=self.seed,
                 current_episode_only=True,
                 object_ground_truth_used=False,
                 reward_used=False,
                 outcome_labels_used=False,
-                coverage="every executed System0 action before GPT takeover",
+                coverage="every executed Policy action before GPT takeover",
                 ordering="strict execution order",
-                interpretation="Complete raw observation-action-observation history. Every transition is delivered once, in order, into the same persistent GPT conversation that later contains GPT direct actions. System0 actions and gripper commands remain raw; no transition is selected, omitted, or assigned an outcome or semantic label. These records are not object locations or current action targets.",
-                transitions=self._system0_experience,
+                interpretation="Complete raw observation-action-observation history. Every transition is delivered once, in order, into the same persistent GPT conversation that later contains GPT direct actions. Policy actions and gripper commands remain raw; no transition is selected, omitted, or assigned an outcome or semantic label. These records are not object locations or current action targets.",
+                transitions=self._policy_experience,
             ),
         )
-        if self.index_system0_history:
+        if self.index_policy_history:
             write_json(
-                self._system0_experience_index_path, self._system0_experience_index()
+                self._policy_experience_index_path, self._policy_experience_index()
             )
 
     @staticmethod
-    def _compact_system0_transition(entry):
+    def _compact_policy_transition(entry):
         """Raw policy transition delivered to GPT without semantic annotations."""
         return dict(
             transition_id=entry["transition_id"],
             before_step_id=entry["before_step_id"],
             after_step_id=entry["after_step_id"],
-            executed_system0_action=entry["executed_system0_action"],
+            executed_policy_action=entry["executed_policy_action"],
             action_type=entry["action_type"],
             before_eef=entry["before_eef"],
             after_eef=entry["after_eef"],
@@ -224,7 +224,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         )
 
     @staticmethod
-    def _system0_history_delta_images(entries, *, current_step):
+    def _policy_history_delta_images(entries, *, current_step):
         """Return every new post-action RGB in temporal order.
 
         The prior packet already put the first transition's before observation
@@ -242,33 +242,33 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                         camera=f"policy_history_step_{int(entry['after_step_id']):06d}_{item['camera']}",
                         source_camera=item["camera"],
                         path=item["path"],
-                        role="same_episode_system0_post_action_observation",
+                        role="same_episode_policy_post_action_observation",
                         transition_id=entry["transition_id"],
                         after_step_id=int(entry["after_step_id"]),
                     )
                 )
         return images
 
-    def _system0_experience_summary(self, *, delta_start=None):
+    def _policy_experience_summary(self, *, delta_start=None):
         start = (
-            self._system0_history_delivered if delta_start is None else int(delta_start)
+            self._policy_history_delivered if delta_start is None else int(delta_start)
         )
-        delta = self._system0_experience[start:]
+        delta = self._policy_experience[start:]
         return dict(
-            schema="system0.same_episode_action_image_history.summary.v6",
-            manifest_path=str(self._system0_experience_manifest),
-            transition_count=len(self._system0_experience),
-            transition_ids=[item["transition_id"] for item in self._system0_experience],
+            schema="policy.same_episode_action_image_history.summary.v6",
+            manifest_path=str(self._policy_experience_manifest),
+            transition_count=len(self._policy_experience),
+            transition_ids=[item["transition_id"] for item in self._policy_experience],
             delivered_before_this_packet=start,
-            delta_sequence=[self._compact_system0_transition(item) for item in delta],
+            delta_sequence=[self._compact_policy_transition(item) for item in delta],
             delta_transition_ids=[item["transition_id"] for item in delta],
-            delivered_after_this_packet=len(self._system0_experience),
+            delivered_after_this_packet=len(self._policy_experience),
             current_episode_only=True,
             object_ground_truth_used=False,
             reward_used=False,
             outcome_labels_used=False,
             selection="none; every transition is delivered once in strict execution order",
-            input_contract="The persistent GPT conversation already contains the observation before the first delta transition. Read delta_sequence and the ordered policy_history_step_* image attachments as raw prior policy history: observation -> executed System0 action -> measured ACK/next observation. The normal cam_high/cam_left_wrist/cam_right_wrist attachments at the end are the current observation. GPT-authored actions and their returned observations continue in this same conversation after takeover.",
+            input_contract="The persistent GPT conversation already contains the observation before the first delta transition. Read delta_sequence and the ordered policy_history_step_* image attachments as raw prior policy history: observation -> executed Policy action -> measured ACK/next observation. The normal cam_high/cam_left_wrist/cam_right_wrist attachments at the end are the current observation. GPT-authored actions and their returned observations continue in this same conversation after takeover.",
             use="Use the complete same-episode observation/action/ACK history to understand the relationship between commands and visible motion. It supplies control experience, not labeled demonstrations. Choose current targets from current RGB and current measured EEF.",
         )
 
@@ -279,7 +279,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             transition_id=entry["transition_id"],
             before_step_id=int(entry["before_step_id"]),
             after_step_id=int(entry["after_step_id"]),
-            executed_system0_action=entry["executed_system0_action"],
+            executed_policy_action=entry["executed_policy_action"],
             before_eef=entry["before_eef"],
             after_eef=entry["after_eef"],
             measured_eef_motion=entry["measured_eef_motion"],
@@ -287,14 +287,14 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             after_images=entry["after_images"],
         )
 
-    def _system0_experience_index(self):
-        """Index raw SYSTEM0 history by time and robot command edges, without labels.
+    def _policy_experience_index(self):
+        """Index raw Policy history by time and robot command edges, without labels.
 
         The index is deliberately blind to task state and pixels. Selection is
         based only on fixed time spacing and gripper command threshold crossings.
         Full raw history remains in the manifest and persistent conversation.
         """
-        entries = list(self._system0_experience)
+        entries = list(self._policy_experience)
         edges = []
         distances = {arm: [] for arm in ("left", "right")}
         rotations = {arm: [] for arm in ("left", "right")}
@@ -319,11 +319,11 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                         command_before=before,
                         command_after=after,
                     )
-                    if self.system0_edge_continuation_steps:
+                    if self.policy_edge_continuation_steps:
                         following = entries[
                             entry_index + 1 : entry_index
                             + 1
-                            + self.system0_edge_continuation_steps
+                            + self.policy_edge_continuation_steps
                         ]
                         anchor["post_edge_sequence"] = [
                             self._mechanical_index_transition(item)
@@ -360,42 +360,42 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                 },
             )
         return dict(
-            schema="system0.same_episode_mechanical_index.v2"
-            if self.system0_edge_continuation_steps
-            else "system0.same_episode_mechanical_index.v1",
-            manifest_path=str(self._system0_experience_manifest),
-            index_path=str(self._system0_experience_index_path),
+            schema="policy.same_episode_mechanical_index.v2"
+            if self.policy_edge_continuation_steps
+            else "policy.same_episode_mechanical_index.v1",
+            manifest_path=str(self._policy_experience_manifest),
+            index_path=str(self._policy_experience_index_path),
             transition_count=len(entries),
             current_episode_only=True,
             object_ground_truth_used=False,
             reward_used=False,
             outcome_labels_used=False,
-            selection=f"fixed stride 32 plus raw gripper-command crossings at 0.5; each crossing has the next {self.system0_edge_continuation_steps} raw transitions when enabled; no image, task-state or outcome based selection",
+            selection=f"fixed stride 32 plus raw gripper-command crossings at 0.5; each crossing has the next {self.policy_edge_continuation_steps} raw transitions when enabled; no image, task-state or outcome based selection",
             interpretation="Navigation index over the complete raw current-episode history. A gripper command edge is not contact or grasp evidence. Inspect the ordered post-edge RGB sequence before using an edge as embodiment experience; infer co-motion or non-co-motion yourself without labels. Choose current targets from the latest RGB.",
-            edge_continuation_steps=self.system0_edge_continuation_steps,
+            edge_continuation_steps=self.policy_edge_continuation_steps,
             motion_scale=motion_scale,
             gripper_command_edges=edges,
             fixed_stride_anchors=anchors,
         )
 
-    def _system0_index_packet(self):
+    def _policy_index_packet(self):
         takeover_id = (
             None if self.takeover is None else self.takeover.get("takeover_id")
         )
         deliver_full = (
             self.owner == "gpt"
             and takeover_id is not None
-            and (takeover_id != self._system0_index_delivered_takeover_id)
+            and (takeover_id != self._policy_index_delivered_takeover_id)
         )
         if deliver_full:
-            self._system0_index_delivered_takeover_id = takeover_id
-            return self._system0_experience_index()
+            self._policy_index_delivered_takeover_id = takeover_id
+            return self._policy_experience_index()
         return dict(
-            schema="system0.same_episode_mechanical_index.reference.v1",
-            index_path=str(self._system0_experience_index_path),
-            transition_count=len(self._system0_experience),
+            schema="policy.same_episode_mechanical_index.reference.v1",
+            index_path=str(self._policy_experience_index_path),
+            transition_count=len(self._policy_experience),
             full_index_delivered_for_takeover=takeover_id is not None
-            and takeover_id == self._system0_index_delivered_takeover_id,
+            and takeover_id == self._policy_index_delivered_takeover_id,
             current_takeover_id=takeover_id,
             current_episode_only=True,
             object_ground_truth_used=False,
@@ -411,7 +411,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             for arm in ("left", "right")
         }
         self.pregrasp_gate_immediate_close = False
-        self._prepare_fresh_system0_proposal()
+        self._prepare_fresh_policy_proposal()
         self._next_event = dict(
             type="INITIAL_REVIEW",
             layer="SUBTASK",
@@ -433,12 +433,12 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             ],
             fixed_periodic_review=False,
             post_closure_first_lift_review=False,
-            same_episode_system0_history_delivered=self.deliver_system0_history,
-            same_episode_system0_history_indexed=self.index_system0_history,
-            system0_edge_continuation_steps=self.system0_edge_continuation_steps,
+            same_episode_policy_history_delivered=self.deliver_policy_history,
+            same_episode_policy_history_indexed=self.index_policy_history,
+            policy_edge_continuation_steps=self.policy_edge_continuation_steps,
             gpt_ownership_until_recovery_or_full_subtask_completion=not self.full_goal_ownership,
             same_subtask_recovery_handoff=not self.full_goal_ownership,
-            system0_during_takeover=False,
+            policy_during_takeover=False,
             object_gt_used=False,
             completion_proof="GPT assessment of actual RGB/ACK; host verifies identity/references",
             progress_oscillation_rule="engineering starting point, not calibrated",
@@ -458,7 +458,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         write_json(self.output / "combined_manifest.json", manifest)
         return packet
 
-    def _prepare_fresh_system0_proposal(self):
+    def _prepare_fresh_policy_proposal(self):
         if self.owner == "gpt":
             return
         identity = (int(self.task.take_action_cnt), int(self.model.step_count))
@@ -467,7 +467,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                 self.model._latest_progress_condition
             )
             return
-        super()._prepare_fresh_system0_proposal()
+        super()._prepare_fresh_policy_proposal()
         self._last_ingested_identity = identity
         self._chunk_serial += 1
 
@@ -479,9 +479,9 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         )
         self._chunk_serial += 1
 
-    def _execute_system0_policy_step(self, raw_observation):
+    def _dispatch_policy_action(self, raw_observation):
         identity = (int(self.task.take_action_cnt), int(self.model.step_count))
-        super()._execute_system0_policy_step(raw_observation)
+        super()._dispatch_policy_action(raw_observation)
         self._last_ingested_identity = identity
 
     def _ingest_before_external_action(self):
@@ -508,20 +508,20 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             else f"s{self.semantic_version}_idx{summary['committed_idx']}"
         )
 
-    def _system0_proposal_summary(self, directory):
+    def _policy_proposal_summary(self, directory):
         if self.direct_grasp:
             return None
-        return super()._system0_proposal_summary(directory)
+        return super()._policy_proposal_summary(directory)
 
     def publish(self, reason):
         packet = EventDrivenSession.publish(self, reason)
         experience = None
-        if self.deliver_system0_history:
-            delta_start = self._system0_history_delivered
-            delta_entries = self._system0_experience[delta_start:]
-            experience = self._system0_experience_summary(delta_start=delta_start)
+        if self.deliver_policy_history:
+            delta_start = self._policy_history_delivered
+            delta_entries = self._policy_experience[delta_start:]
+            experience = self._policy_experience_summary(delta_start=delta_start)
             current_images = list(packet.get("images", []))
-            history_images = self._system0_history_delta_images(
+            history_images = self._policy_history_delta_images(
                 delta_entries, current_step=packet["step_id"]
             )
             packet["images"] = history_images + current_images
@@ -542,20 +542,20 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             remaining_steps=int(self.task.step_lim - self.task.take_action_cnt),
             control_phase="GPT_DIRECT_RECOVERY"
             if self.owner == "gpt"
-            else "EVENT_DRIVEN_SYSTEM0",
+            else "EVENT_DRIVEN_POLICY",
             allowed_decisions=(
                 ["eef", "return_initial_joints", "complete_subtask", "stop"]
                 if self.full_goal_ownership
                 else [
                     "eef",
                     "return_initial_joints",
-                    "resume_system0",
+                    "resume_policy",
                     "complete_subtask",
                     "stop",
                 ]
             )
             if self.owner == "gpt"
-            else ["keep_system0", "takeover", "repair_semantics", "stop"],
+            else ["keep_policy", "takeover", "repair_semantics", "stop"],
         )
         if self.direct_grasp:
             packet["protocol"] = (
@@ -563,8 +563,8 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             )
             packet["eef_execution_limit"] = packet["remaining_steps"]
             packet["direct_control_contract"] = dict(
-                unexecuted_system0_proposal_provided=False,
-                executed_same_episode_history_retained=self.deliver_system0_history,
+                unexecuted_policy_proposal_provided=False,
+                executed_same_episode_history_retained=self.deliver_policy_history,
                 execution_steps="model-selected within remaining native horizon",
                 grasp_event="original whole-chunk new-closure review",
             )
@@ -593,38 +593,38 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                 last_return_status=self._initial_joint_return_status,
                 rule="Use only after completed-stage objects are released and both arms have visibly cleared them. A failed return keeps GPT ownership.",
             )
-        if self.deliver_system0_history:
+        if self.deliver_policy_history:
             packet.update(
-                same_episode_system0_experience=experience,
+                same_episode_policy_experience=experience,
                 combined_policy_history=dict(
-                    schema="system0_gpt.combined_policy_history.v1",
+                    schema="policy_gpt.combined_policy_history.v1",
                     ordering="strict execution order",
                     selection="none",
                     persistent_thread=True,
                     current_observation_last=True,
-                    current_system0_delta=experience["delta_transition_ids"],
-                    system0_manifest_path=str(self._system0_experience_manifest),
-                    system0_transitions_total=len(self._system0_experience),
-                    system0_transitions_delivered_after_this_packet=len(
-                        self._system0_experience
+                    current_policy_delta=experience["delta_transition_ids"],
+                    policy_manifest_path=str(self._policy_experience_manifest),
+                    policy_transitions_total=len(self._policy_experience),
+                    policy_transitions_delivered_after_this_packet=len(
+                        self._policy_experience
                     ),
                     gpt_history_path=str(self.output / "history.json"),
                     object_ground_truth_used=False,
                     reward_used=False,
                     outcome_labels_used=False,
-                    contract="current three RGB plus complete cumulative same-episode System0 and GPT observation/action/ACK history",
+                    contract="current three RGB plus complete cumulative same-episode Policy and GPT observation/action/ACK history",
                 ),
             )
-        if self.index_system0_history:
-            packet["same_episode_system0_experience_index"] = (
-                self._system0_index_packet()
+        if self.index_policy_history:
+            packet["same_episode_policy_experience_index"] = (
+                self._policy_index_packet()
             )
         packet["recovery"] = dict(
             active=self.owner == "gpt",
             locked_subtask=self.takeover,
-            handoff_rule="Entire locked subtask must be confirmed complete; no SYSTEM0 actions during takeover"
+            handoff_rule="Entire locked subtask must be confirmed complete; no Policy actions during takeover"
             if self.full_goal_ownership
-            else "GPT may hand the unchanged in-progress subtask back only after actual RGB/ACK shows a safe state from which a fresh System0 plan can continue; full completion uses complete_subtask instead. No SYSTEM0 actions execute during takeover.",
+            else "GPT may hand the unchanged in-progress subtask back only after actual RGB/ACK shows a safe state from which a fresh Policy plan can continue; full completion uses complete_subtask instead. No Policy actions execute during takeover.",
         )
         if not self.full_goal_ownership:
             packet["direct_control_feedback"] = dict(
@@ -645,18 +645,18 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             packet["last_segment"].pop("steps", None)
         self.packet = packet
         self._rewrite_packet(packet)
-        if self.deliver_system0_history:
-            self._system0_history_delivered = len(self._system0_experience)
+        if self.deliver_policy_history:
+            self._policy_history_delivered = len(self._policy_experience)
         return packet
 
     @staticmethod
     def _history_observation(packet):
         result = EventDrivenSession._history_observation(packet)
-        result["same_episode_system0_experience"] = packet.get(
-            "same_episode_system0_experience"
+        result["same_episode_policy_experience"] = packet.get(
+            "same_episode_policy_experience"
         )
-        result["same_episode_system0_experience_index"] = packet.get(
-            "same_episode_system0_experience_index"
+        result["same_episode_policy_experience_index"] = packet.get(
+            "same_episode_policy_experience_index"
         )
         result["combined_policy_history"] = packet.get("combined_policy_history")
         return result
@@ -689,7 +689,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         return events
 
     def _operation_event(self):
-        if self.owner != "system0":
+        if self.owner != "policy":
             return None
         closures = self._new_closure_events()
         if not closures:
@@ -869,17 +869,17 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                             else "worsened"
                             if worsening
                             else "continued_execution_without_resolution",
-                            system0_chunk_serial=self._chunk_serial,
-                            previous_reviewed_system0_chunk=previous_chunk,
+                            policy_chunk_serial=self._chunk_serial,
+                            previous_reviewed_policy_chunk=previous_chunk,
                         ),
                     )
         return event
 
     def _fresh_pre_action_event(self):
-        if self.owner != "system0":
-            raise ValueError("SYSTEM0 execution prohibited while GPT owns the subtask")
+        if self.owner != "policy":
+            raise ValueError("Policy execution prohibited while GPT owns the subtask")
         if not self.model.pending_actions:
-            self._prepare_fresh_system0_proposal()
+            self._prepare_fresh_policy_proposal()
         submission = self._submission_event()
         progress = self._progress_event()
         grasp = self._operation_event()
@@ -896,10 +896,10 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         return event
 
     def run_until_event(self, *, request_id, reason):
-        if self.owner != "system0":
+        if self.owner != "policy":
             raise ValueError("Current subtask is owned by GPT direct")
         self._record_review(
-            request_id=request_id, decision="keep_system0", reason=reason
+            request_id=request_id, decision="keep_policy", reason=reason
         )
         from .progress_reference import acknowledge
 
@@ -911,16 +911,16 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         closure_evidence = prior.get("closure_evidence") or prior.get("evidence", {})
         for closure in closure_evidence.get("closures", []):
             self._approved_closures.add(tuple(closure["key"]))
-        return self._run_system0_interval(reason=reason, prior=prior)
+        return self._run_policy_interval(reason=reason, prior=prior)
 
-    def _run_system0_interval(self, *, reason, prior):
+    def _run_policy_interval(self, *, reason, prior):
         """Execute a host-authorized interval; the caller has recorded its decision."""
-        if self.owner != "system0":
-            raise ValueError("SYSTEM0 interval requires its current control ownership")
+        if self.owner != "policy":
+            raise ValueError("Policy interval requires its current control ownership")
         start = int(self.task.take_action_cnt)
         segment = dict(
             segment=len(self.segments),
-            source="SYSTEM0_POLICY",
+            source="POLICY_ACTION",
             start_step=start,
             requested_steps="until_three_event_boundary",
             reason=reason,
@@ -933,8 +933,8 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             event = self._fresh_pre_action_event()
             if event:
                 break
-            system0_before = self._system0_observation_snapshot()
-            hook = getattr(self, "_before_system0_dispatch", None)
+            policy_before = self._policy_observation_snapshot()
+            hook = getattr(self, "_before_policy_dispatch", None)
             dispatched = hook() if hook is not None else None
             if dispatched is not None:
                 row, candidate_event = dispatched["row"], dispatched["event"]
@@ -942,19 +942,19 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                     event = candidate_event
                     break
             else:
-                (row, candidate_event) = EventDrivenSession._execute_system0_step(self)
+                (row, candidate_event) = EventDrivenSession._execute_policy_step(self)
             row.update(
-                owner="system0",
+                owner="policy",
                 owner_epoch=self.owner_epoch,
                 semantic_version=self.semantic_version,
             )
-            self._record_system0_step_experience(row, system0_before)
+            self._record_policy_step_experience(row, policy_before)
             segment["steps"].append(row)
             if len(segment["steps"]) % 16 == 0:
                 self._write_heartbeat()
             if candidate_event:
                 if dispatched is not None and not self._terminal():
-                    self._prepare_fresh_system0_proposal()
+                    self._prepare_fresh_policy_proposal()
                     independent = self._fresh_pre_action_event()
                     if independent:
                         candidate_event.setdefault("additional_events", []).append(
@@ -984,7 +984,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                 updated_unix=time.time(),
                 step_id=int(self.task.take_action_cnt),
                 owner=self.owner,
-                system05=self._condition_summary(),
+                monitor=self._condition_summary(),
                 takeover=self.takeover,
             ),
         )
@@ -1038,14 +1038,14 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                 )
 
     def start_takeover(self, *, request_id, reason, evidence):
-        if self.owner != "system0":
+        if self.owner != "policy":
             raise ValueError("A direct takeover is already active")
         self._check_evidence(evidence)
         active = self._condition_summary()
         self._record_review(
             request_id=request_id, decision="takeover_current_subtask", reason=reason
         )
-        self._discard_system0_suffix()
+        self._discard_policy_suffix()
         self._initial_joint_return_status = None
         self.owner = "gpt"
         self.owner_epoch += 1
@@ -1084,8 +1084,8 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         self.model._collect_completed_progress()
         return self.model._latest_progress_condition
 
-    def resume_system0(self, *, request_id, reason, evidence):
-        """Return a recovered, still in-progress stage to a fresh System0 plan."""
+    def resume_policy(self, *, request_id, reason, evidence):
+        """Return a recovered, still in-progress stage to a fresh Policy plan."""
         if self.owner != "gpt" or not self.takeover:
             raise ValueError("No direct recovery takeover is active")
         self._check_evidence(evidence)
@@ -1099,10 +1099,10 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             )
         if (
             evidence.get("trajectory_recovered") is not True
-            or evidence.get("safe_system0_entry") is not True
+            or evidence.get("safe_policy_entry") is not True
         ):
             raise ValueError(
-                "Recovery handoff requires trajectory_recovered and safe_system0_entry evidence"
+                "Recovery handoff requires trajectory_recovered and safe_policy_entry evidence"
             )
         requirements = evidence.get("requirements", [])
         self._check_satisfied_requirements(
@@ -1116,7 +1116,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             decision="recover_and_resume_same_subtask",
             reason=reason,
         )
-        self._discard_system0_suffix()
+        self._discard_policy_suffix()
         if not self._discarded_prepared_observation:
             self._ingest_before_external_action()
         condition = self._same_subtask_handoff_condition()
@@ -1127,7 +1127,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             or active_after["committed_idx"] != self.takeover["committed_idx"]
         ):
             raise RuntimeError(
-                "Same-subtask recovery handoff changed System05 stage identity"
+                "Same-subtask recovery handoff changed Monitor stage identity"
             )
         record = dict(self.takeover)
         record.update(
@@ -1144,7 +1144,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             recovered_subtask=dict(record),
             semantic_state_unchanged=True,
         )
-        self.owner = "system0"
+        self.owner = "policy"
         self.owner_epoch += 1
         self.takeover = None
         self._replan_from_ingested_observation(condition)
@@ -1159,7 +1159,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         packet = self.publish("same_subtask_recovery_handoff")
         return self.run_until_event(
             request_id=packet["request_id"],
-            reason="System0 resumes from the recovered current observation",
+            reason="Policy resumes from the recovered current observation",
         )
 
     def run_gpt_eef(self, response):
@@ -1299,7 +1299,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
                 evidence=evidence,
             )
         )
-        discarded = self._discard_system0_suffix()
+        discarded = self._discard_policy_suffix()
         start = int(self.task.take_action_cnt)
         segment = dict(
             segment=len(self.segments),
@@ -1307,7 +1307,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             start_step=start,
             requested_steps="bounded_exact_episode_start_joint_return",
             reason=reason,
-            discarded_system0_suffix=discarded,
+            discarded_policy_suffix=discarded,
             subtask_before=self._condition_summary(),
             steps=[],
         )
@@ -1682,7 +1682,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
     def repair_semantics(
         self, *, request_id, reason, evidence, next_text, completed, advance
     ):
-        if self.owner != "system0":
+        if self.owner != "policy":
             raise ValueError(
                 "During takeover only full completion permits a stage change"
             )
@@ -1697,7 +1697,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         self._record_review(
             request_id=request_id, decision="semantic_repair_no_takeover", reason=reason
         )
-        self._discard_system0_suffix()
+        self._discard_policy_suffix()
         prepared = self._discarded_prepared_observation
         if not prepared:
             self._ingest_before_external_action()
@@ -1774,7 +1774,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             executed_steps=0,
             complete_subtask=dict(self.takeover),
         )
-        self.owner = "system0"
+        self.owner = "policy"
         self.owner_epoch += 1
         self.takeover = None
         self._replan_from_ingested_observation(condition)
@@ -1786,7 +1786,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
         packet = self.publish("complete_subtask_handoff")
         return self.run_until_event(
             request_id=packet["request_id"],
-            reason="System0 resumes after full subtask completion",
+            reason="Policy resumes after full subtask completion",
         )
 
     def _finish(self, reason, *, early_stop=False):
@@ -1805,7 +1805,7 @@ class ThreeEventDirectSession(SubtaskCommitSession):
             owner_at_end=self.owner,
             unresolved_takeover=self.takeover,
             recovery_completed_before_handoff=self.takeover is None,
-            no_system0_execution_during_takeover=True,
+            no_policy_execution_during_takeover=True,
         )
         write_json(self.output / "result.json", result)
         write_json(self.output / "takeovers.json", self.takeovers)

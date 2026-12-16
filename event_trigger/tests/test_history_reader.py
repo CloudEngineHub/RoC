@@ -24,7 +24,7 @@ class HistoryReaderTests(unittest.TestCase):
             dict(
                 before_step_id=i - 1,
                 after_step_id=i,
-                source="SYSTEM0_POLICY",
+                source="POLICY_ACTION",
                 executed_action=[0.0] * 6 + [float(i < 3)] + [0.0] * 6 + [1.0],
                 after_eef=dict(left={"z": i}, right={"z": 2 * i}),
                 after_images=[
@@ -36,7 +36,7 @@ class HistoryReaderTests(unittest.TestCase):
         ]
 
     def test_long_ranges_keep_every_requested_actual_ack_by_default(self):
-        rows = [dict(after_step_id=i, source="SYSTEM0_POLICY") for i in range(1, 1001)]
+        rows = [dict(after_step_id=i, source="POLICY_ACTION") for i in range(1, 1001)]
         result = self.reader.transitions(rows, 1, 1000)
         self.assertEqual([row["after_step_id"] for row in result], list(range(1, 1001)))
         self.assertEqual(len(rows), 1000)
@@ -438,7 +438,7 @@ class HistoryReaderTests(unittest.TestCase):
 
         delivery = InstructionDelivery()
         packet = dict(
-            owner="system0",
+            owner="policy",
             pending_transition={"proposal_id": "next"},
             skill_route=dict(skill="robot-event-review"),
         )
@@ -447,7 +447,7 @@ class HistoryReaderTests(unittest.TestCase):
         self.assertEqual(first, retry)
         delivery.commit()
         successor = dict(
-            owner="system0",
+            owner="policy",
             successor_after_completion={"proposal": {"proposal_id": "next"}},
             skill_route=dict(skill="robot-subtask-handoff"),
         )

@@ -7,14 +7,14 @@ KINDS = {"PROGRESS_DECLINE", "PROGRESS_STAGNATION"}
 
 def coalesce(session, name, source, progress, drawdown, span):
     response = getattr(session, "_mixed_response", None) or {}
-    prefix = getattr(session, "_pending_system0_prefix", None) or {}
+    prefix = getattr(session, "_pending_policy_prefix", None) or {}
     packet = getattr(session, "packet", None) or {}
     assessment = response.get("assessment") or {}
     steps = response.get("steps")
     if (
         name not in KINDS
-        or getattr(session, "owner", None) != "system0"
-        or response.get("mode") not in ("approve", "keep_system0")
+        or getattr(session, "owner", None) != "policy"
+        or response.get("mode") not in ("approve", "keep_policy")
         or type(steps) is not int
         or not 1 <= steps <= 32
         or assessment.get("intent_status") != "aligned"
@@ -26,7 +26,7 @@ def coalesce(session, name, source, progress, drawdown, span):
         or packet.get("owner_epoch") != session.owner_epoch
         or packet.get("semantic_version") != session.semantic_version
         or prefix.get("source_chunk_serial") != session._chunk_serial
-        or (packet.get("system0_proposal") or {}).get("proposal_id")
+        or (packet.get("policy_proposal") or {}).get("proposal_id")
         != response.get("proposal_id")
     ):
         return False
@@ -35,7 +35,7 @@ def coalesce(session, name, source, progress, drawdown, span):
     if not start < now < start + steps:
         return False
     state = session._condition_summary()
-    previous_state = packet.get("system05") or {}
+    previous_state = packet.get("monitor") or {}
     if any(
         state.get(k) != previous_state.get(k)
         for k in ("committed_idx", "current_subtask")

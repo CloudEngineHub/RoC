@@ -84,7 +84,7 @@ class EventDrivenSession(CombinedSession):
         agent_dir = self.output / "agent"
         (agent_dir / "scratch").mkdir(parents=True, exist_ok=False)
         (agent_dir / "NOTES.md").write_text(
-            "# Episode working memory\n\nNo confirmed task facts yet. The GPT supervisor must maintain confirmed progress, current objective, visual execution evidence, attempted recoveries, and open uncertainties here. System0 proposal intent must be assessed from the robot-only FK/gripper trajectory, not inferred from the current RGB alone.\n",
+            "# Episode working memory\n\nNo confirmed task facts yet. The GPT supervisor must maintain confirmed progress, current objective, visual execution evidence, attempted recoveries, and open uncertainties here. Policy proposal intent must be assessed from the robot-only FK/gripper trajectory, not inferred from the current RGB alone.\n",
             encoding="utf-8",
         )
         combined_history = hasattr(self, "_policy_history")
@@ -109,14 +109,14 @@ class EventDrivenSession(CombinedSession):
                 "observations_path": str(self.output / "observations"),
                 "notes_path": str(agent_dir / "NOTES.md"),
                 "scratch_path": str(agent_dir / "scratch"),
-                "policy_role": "event-driven System0 supervisor and bounded recovery policy",
+                "policy_role": "event-driven Policy supervisor and bounded recovery policy",
                 "policy_inputs": [
                     "native instruction",
                     "three current RGB views",
                     "measured robot state and EEF",
                     "same-episode previous observation/result and history",
-                    "System05 summary",
-                    "System0 robot-only FK/gripper proposal",
+                    "Monitor summary",
+                    "Policy robot-only FK/gripper proposal",
                 ],
                 "forbidden_inputs": [
                     "object ground-truth pose",
@@ -130,17 +130,17 @@ class EventDrivenSession(CombinedSession):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest.update(
             {
-                "schema": "system0_gpt_event_driven.v1",
+                "schema": "policy_gpt_event_driven.v1",
                 "supervisor_schedule": "event-driven; fixed periodic GPT review disabled",
-                "system0_horizon": 32,
-                "system0_replan_steps": 32,
-                "normal_system0_prefix": 32,
+                "policy_horizon": 32,
+                "policy_replan_steps": 32,
+                "normal_policy_prefix": 32,
                 "pregrasp_review": {
                     "enabled": True,
                     "lead_steps": self.pregrasp_lead_steps,
                     "lead_steps_after_lift_handoff": self.pregrasp_handoff_lead_steps,
-                    "trigger_source": "queued System0 gripper commands; no object GT",
-                    "gpt_intent_input": "full remaining System0 robot-only FK/gripper proposal",
+                    "trigger_source": "queued Policy gripper commands; no object GT",
+                    "gpt_intent_input": "full remaining Policy robot-only FK/gripper proposal",
                     "recovery": self.pregrasp_recovery,
                     "lift_ack_steps": self.pregrasp_lift_ack_steps,
                     "gate_immediate_close": self.pregrasp_gate_immediate_close,
@@ -162,22 +162,22 @@ class EventDrivenSession(CombinedSession):
                     },
                     "deadlines": DEADLINES,
                 },
-                "semantic_supervision": "event review only; current System05 commits internally and transactional rollback/commit is not implemented",
+                "semantic_supervision": "event review only; current Monitor commits internally and transactional rollback/commit is not implemented",
                 "gpt_context_protocol": {
                     "persistent_agent_thread": True,
                     "history_path": str(self.output / "history.json"),
                     "notes_path": str(agent_dir / "NOTES.md"),
                     "previous_observation_and_result": True,
-                    "system0_robot_fk_proposal": True,
+                    "policy_robot_fk_proposal": True,
                 },
                 "recovery_protocol": {
                     "mode": "persistent GPT collaboration",
                     "entry": "GPT EEF takeover at POST_GRASP_FIRST_LIFT_REVIEW after visible grasp-outcome failure; PRE_GRASP checks do not enter recovery",
                     "student_prefix_during_recovery": 2,
-                    "fresh_system0_proposal_after_gpt_action": True,
+                    "fresh_policy_proposal_after_gpt_action": True,
                     "automatic_handoff_after_gpt_action": False,
                     "exit": "explicit GPT completion of the active subtask",
-                    "after_exit": "restore normal event-driven SYSTEM0 triggers",
+                    "after_exit": "restore normal event-driven Policy triggers",
                 },
             }
         )
@@ -186,7 +186,7 @@ class EventDrivenSession(CombinedSession):
 
     @staticmethod
     def _history_observation(packet: dict[str, Any]) -> dict[str, Any]:
-        proposal = packet.get("system0_proposal")
+        proposal = packet.get("policy_proposal")
         proposal_reference = None
         if proposal is not None:
             proposal_reference = {
@@ -207,9 +207,9 @@ class EventDrivenSession(CombinedSession):
             "images": packet.get("images"),
             "current_state": packet.get("current_state"),
             "current_eef": packet.get("current_eef"),
-            "system05": packet.get("system05"),
-            "system0": packet.get("system0"),
-            "system0_proposal": proposal_reference,
+            "monitor": packet.get("monitor"),
+            "policy": packet.get("policy"),
+            "policy_proposal": proposal_reference,
             "supervisor_event": packet.get("supervisor_event"),
             "native_success": packet.get("native_success"),
             "truncated": packet.get("truncated"),
@@ -225,7 +225,7 @@ class EventDrivenSession(CombinedSession):
             "end_step": segment.get("end_step"),
             "executed_steps": segment.get("executed_steps"),
             "reason": segment.get("reason"),
-            "discarded_system0_suffix": segment.get("discarded_system0_suffix"),
+            "discarded_policy_suffix": segment.get("discarded_policy_suffix"),
             "subtask_before": segment.get("subtask_before"),
             "subtask_after": segment.get("subtask_after"),
             "supervisor_event": segment.get("supervisor_event"),
@@ -262,7 +262,7 @@ class EventDrivenSession(CombinedSession):
         packet["supervisor_event"] = event
         packet["review_policy"] = "event-driven; no fixed chunk review"
         packet["allowed_decisions"] = [
-            "continue_system0_until_event",
+            "continue_policy_until_event",
             "gpt_eef",
             "stop_unrecoverable",
         ]
@@ -276,7 +276,7 @@ class EventDrivenSession(CombinedSession):
         )
         packet["history_records"] = len(self.history)
         packet["control_phase"] = (
-            "GPT_RECOVERY_ACTIVE" if self._recovery_active else "EVENT_DRIVEN_SYSTEM0"
+            "GPT_RECOVERY_ACTIVE" if self._recovery_active else "EVENT_DRIVEN_POLICY"
         )
         packet["recovery"] = {
             "active": self._recovery_active,
@@ -287,7 +287,7 @@ class EventDrivenSession(CombinedSession):
         }
         if self._recovery_active:
             packet["allowed_decisions"] = [
-                "continue_system0_recovery_prefix",
+                "continue_policy_recovery_prefix",
                 "gpt_eef",
                 "complete_recovery_and_handoff",
                 "stop_unrecoverable",
@@ -366,14 +366,14 @@ class EventDrivenSession(CombinedSession):
             self._stage_fired.clear()
             self._decline_streak = 0
             return {
-                "type": "System05_TRANSITION_REVIEW",
+                "type": "MONITOR_TRANSITION_REVIEW",
                 "layer": "SUBTASK",
                 "blocking": True,
                 "evidence": {
                     "from_committed_idx": old_idx,
                     "to_committed_idx": new_idx,
                     "candidate_subtask": new_condition["current_subtask"],
-                    "transactional_limit": "System05 transition already committed internally",
+                    "transactional_limit": "Monitor transition already committed internally",
                 },
             }
         progress = float(new_condition["local_progress"])
@@ -537,7 +537,7 @@ class EventDrivenSession(CombinedSession):
                     }
         return None
 
-    def _execute_system0_step(self) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    def _execute_policy_step(self) -> tuple[dict[str, Any], dict[str, Any] | None]:
         before_physics = int(self.task.scene.physics_steps)
         before_native = int(self.task.take_action_cnt)
         old_condition = self._condition_summary()
@@ -567,17 +567,17 @@ class EventDrivenSession(CombinedSession):
         started = time.monotonic()
         try:
             raw_observation = self._raw_observation()
-            self._execute_system0_policy_step(raw_observation)
+            self._dispatch_policy_action(raw_observation)
         finally:
             self.task.take_action = original_take_action
         if self.task.take_action_cnt != before_native + 1:
-            raise RuntimeError("System0 action did not produce one native ACK")
+            raise RuntimeError("Policy action did not produce one native ACK")
         self.native.last_obs = self.native.observation()
         self.native.video.append_data(self.native.mosaic(self.native.last_obs))
         new_condition = self._condition_summary()
         row = {
             "step_id": int(self.task.take_action_cnt),
-            "source": "SYSTEM0_POLICY",
+            "source": "POLICY_ACTION",
             "intervention_layer": None,
             "action": captured.get("action"),
             "action_type": captured.get("action_type"),
@@ -623,7 +623,7 @@ class EventDrivenSession(CombinedSession):
                     else "HANDOFF_PROBATION_REVIEW",
                     "layer": "ACTION",
                     "blocking": True,
-                    "evidence": {"executed_system0_actions": 2},
+                    "evidence": {"executed_policy_actions": 2},
                 }
         return (row, event)
 
@@ -633,7 +633,7 @@ class EventDrivenSession(CombinedSession):
         prior_event = dict(self.current_event or {})
         self._record_review(
             request_id=request_id,
-            decision="continue_system0_until_event",
+            decision="continue_policy_until_event",
             reason=reason,
         )
         if prior_event.get("type") == "PRE_GRASP_REVIEW":
@@ -652,7 +652,7 @@ class EventDrivenSession(CombinedSession):
         start = int(self.task.take_action_cnt)
         segment = {
             "segment": len(self.segments),
-            "source": "SYSTEM0_POLICY",
+            "source": "POLICY_ACTION",
             "intervention_layer": None,
             "start_step": start,
             "requested_steps": "until_supervisor_event",
@@ -663,7 +663,7 @@ class EventDrivenSession(CombinedSession):
         }
         event = None
         while not self._terminal() and event is None:
-            (row, event) = self._execute_system0_step()
+            (row, event) = self._execute_policy_step()
             segment["steps"].append(row)
         segment.update(
             end_step=int(self.task.take_action_cnt),
@@ -682,7 +682,7 @@ class EventDrivenSession(CombinedSession):
     def run_gpt_eef(self, response: dict[str, Any]) -> dict[str, Any]:
         if self._must_handoff_after_pregrasp_lift:
             raise ValueError(
-                "The configured PRE_GRASP recovery is complete and awaits System0 handoff; another GPT EEF action is unavailable in this state."
+                "The configured PRE_GRASP recovery is complete and awaits Policy handoff; another GPT EEF action is unavailable in this state."
             )
         if (
             self.pregrasp_recovery == "lift_handoff"
@@ -874,7 +874,7 @@ class EventDrivenSession(CombinedSession):
         result = super()._finish(reason, early_stop=early_stop)
         result.update(
             {
-                "schema": "system0_gpt_event_driven.result.v1",
+                "schema": "policy_gpt_event_driven.result.v1",
                 "supervisor_schedule": "event-driven",
                 "fixed_periodic_reviews": False,
                 "gpt_reviews": len(self.reviews),
@@ -913,9 +913,9 @@ def brief(reply: dict[str, Any]) -> dict[str, Any]:
                 "supervisor_event",
                 "images",
                 "current_eef",
-                "system05",
-                "system0",
-                "system0_proposal",
+                "monitor",
+                "policy",
+                "policy_proposal",
                 "last_segment",
                 "history_path",
                 "notes_path",

@@ -8,7 +8,7 @@ from pathlib import Path
 
 FIELD = "new_execution_segments"
 POINTER = "/input/" + FIELD
-SOURCES = ("SYSTEM0_POLICY", "RULE_EEF", "GPT_ACTION", "GPT_RETURN_INITIAL_JOINTS")
+SOURCES = ("POLICY_ACTION", "RULE_EEF", "GPT_ACTION", "GPT_RETURN_INITIAL_JOINTS")
 
 
 def digest(value):

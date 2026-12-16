@@ -2,7 +2,7 @@
 
 from typing import Any, Protocol
 
-SYSTEM0_METHODS = (
+POLICY_METHODS = (
     "reset",
     "step",
     "finish_episode",
@@ -14,7 +14,7 @@ SYSTEM0_METHODS = (
     "pending_subtask_transition",
     "commit_pending_subtask_transition",
 )
-SYSTEM0_STATE = (
+POLICY_STATE = (
     "pending_actions",
     "step_count",
     "inference_count",
@@ -35,10 +35,10 @@ SYSTEM0_STATE = (
     "action_control_type",
     "progress_stride",
 )
-SYSTEM05_METHODS = (
+MONITOR_METHODS = (
     "reset",
     "close",
-    "enable_transactional_system05",
+    "enable_transactional_monitor",
     "commit_pending_transition",
     "enable_etg_language_gate",
     "repair_semantic_state",
@@ -47,7 +47,7 @@ SYSTEM05_METHODS = (
 )
 
 
-class System0(Protocol):
+class Policy(Protocol):
     pending_actions: Any
     conditioner: Any
     step_count: int
@@ -62,12 +62,12 @@ class System0(Protocol):
     def _condition_for_replan(self, *, progress_due: bool) -> Any: ...
 
 
-class System05(Protocol):
+class Monitor(Protocol):
     pending_transition: dict | None
 
     def reset(self, batch_size: int = 1) -> None: ...
     def close(self) -> None: ...
-    def enable_transactional_system05(self) -> None: ...
+    def enable_transactional_monitor(self) -> None: ...
     def enable_etg_language_gate(self) -> dict: ...
     def sync_gpt_memory(self, **patch) -> dict: ...
     def repair_semantic_state(self, *, instruction, source_task_name, patch) -> Any: ...
@@ -86,18 +86,18 @@ class Environment(Protocol):
     def close(self) -> None: ...
 
 
-def check_system0(value):
-    missing = [n for n in SYSTEM0_METHODS if not callable(getattr(value, n, None))]
-    missing += [n for n in SYSTEM0_STATE if not hasattr(value, n)]
+def check_policy(value):
+    missing = [n for n in POLICY_METHODS if not callable(getattr(value, n, None))]
+    missing += [n for n in POLICY_STATE if not hasattr(value, n)]
     if missing:
-        raise TypeError("Incomplete system0 runtime interface: " + ", ".join(missing))
+        raise TypeError("Incomplete policy runtime interface: " + ", ".join(missing))
     if not callable(getattr(value.pending_actions, "appendleft", None)):
-        raise TypeError("system0 pending_actions must be a mutable deque")
+        raise TypeError("policy pending_actions must be a mutable deque")
 
 
-def check_system05(value):
-    missing = [n for n in SYSTEM05_METHODS if not callable(getattr(value, n, None))]
+def check_monitor(value):
+    missing = [n for n in MONITOR_METHODS if not callable(getattr(value, n, None))]
     if not hasattr(value, "pending_transition"):
         missing.append("pending_transition")
     if missing:
-        raise TypeError("Incomplete system0.5 runtime interface: " + ", ".join(missing))
+        raise TypeError("Incomplete monitor runtime interface: " + ", ".join(missing))

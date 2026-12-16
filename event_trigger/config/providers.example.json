@@ -2,8 +2,8 @@
   "python_paths": [
     "/external/providers"
   ],
-  "system0": {
-    "factory": "event_trigger.adapters.policy:create_system0",
+  "policy": {
+    "factory": "event_trigger.adapters.policy:create_policy",
     "asset_root": "/external/models",
     "options": {
       "run_dir": "/external/policy/run",
@@ -16,8 +16,8 @@
       "monitor_checkpoint": "/external/monitor/checkpoint"
     }
   },
-  "system05": {
-    "factory": "event_trigger.bindings:attached_system05",
+  "monitor": {
+    "factory": "event_trigger.bindings:attached_monitor",
     "options": {},
     "language_generation": "etg_first"
   },

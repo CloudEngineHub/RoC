@@ -10,8 +10,8 @@ and NOTES across event review, mixed interaction control, direct recovery and ha
 
 | Current phase | Skill |
 | --- | --- |
-| System0 initial, semantic or progress review | [Event review](../robot-event-review/SKILL.md) |
-| System0 mixed_control present | [Mixed interaction](../robot-grasp-mix/SKILL.md) |
+| Policy initial, semantic or progress review | [Event review](../robot-event-review/SKILL.md) |
+| Policy mixed_control present | [Mixed interaction](../robot-grasp-mix/SKILL.md) |
 | GPT-owned recovery | [Direct control](../robot-direct-control/SKILL.md) |
 | Initial-joint return or successor approval | [Handoff](../robot-subtask-handoff/SKILL.md) |
 

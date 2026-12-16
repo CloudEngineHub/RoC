@@ -31,7 +31,7 @@ class PressReviewTimingTests(unittest.TestCase):
             entry_step_id=0,
             outcome_verified=False,
         )
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for i, action in enumerate(s.model.pending_actions):
             action[[6, 13]] = 0.0
             action[[2, 9]] = [0.07 + abs(2 - i) * 0.01 if i < 6 else 0.1, 0.1]
@@ -51,7 +51,7 @@ class PressReviewTimingTests(unittest.TestCase):
         s = self.s
         self.event_at(6)
         before = deepcopy(s._condition_summary())
-        reply = s.run_mixed_keep(mixed_response(s, "keep_system0"))
+        reply = s.run_mixed_keep(mixed_response(s, "keep_policy"))
         self.assertEqual(s.task.take_action_cnt, 6)
         self.assertEqual(len(s.task.actuator_calls), 6)
         for actual, expected in zip(s.task.actuator_calls, self.actions):
@@ -80,7 +80,7 @@ class PressReviewTimingTests(unittest.TestCase):
             if s.task.take_action_cnt >= 6
             else None
         )
-        reply = s.run_mixed_keep(mixed_response(s, "keep_system0"))
+        reply = s.run_mixed_keep(mixed_response(s, "keep_policy"))
         self.assertEqual(s.task.take_action_cnt, 6)
         self.assertEqual(
             reply["packet"]["supervisor_event"]["type"], "PROGRESS_STAGNATION_REVIEW"
@@ -92,7 +92,7 @@ class PressReviewTimingTests(unittest.TestCase):
         s.task.step_lim = 8
         s._finish = lambda *a, **k: {"reason": "synthetic native horizon"}
         s._submission_event = s._progress_event = lambda: None
-        s.run_mixed_keep(mixed_response(s, "keep_system0"))
+        s.run_mixed_keep(mixed_response(s, "keep_policy"))
         self.assertEqual(s.task.take_action_cnt, 8)
         self.assertEqual(s.model.inference_count, 1)
         self.assertIsNone(s._mixed_grasp)
@@ -101,10 +101,10 @@ class PressReviewTimingTests(unittest.TestCase):
     def test_early_transition_is_reviewed_without_inventing_retreat_or_actuation(self):
         s = self.s
         self.event_at(2)
-        reply = s.run_mixed_keep(mixed_response(s, "keep_system0"))
+        reply = s.run_mixed_keep(mixed_response(s, "keep_policy"))
         self.assertTrue(s._mixed_grasp["press_motion"]["left"]["descended"])
         self.assertFalse(s._mixed_grasp["press_motion"]["left"]["retreated"])
-        self.assertNotIn("keep_system0", reply["packet"]["allowed_decisions"])
+        self.assertNotIn("keep_policy", reply["packet"]["allowed_decisions"])
         self.assertNotIn("press_actuation_steps", reply["packet"])
         self.assertFalse(s._press_profile["outcome_verified"])
 
@@ -133,7 +133,7 @@ class PressReviewTimingTests(unittest.TestCase):
     def test_initial_and_local_feedback_do_not_become_stage_completion_events(self):
         for kind, layer in [
             ("INITIAL_REVIEW", "SUBTASK"),
-            ("SYSTEM0_EDIT_RESULT_REVIEW", "ACTION"),
+            ("POLICY_EDIT_RESULT_REVIEW", "ACTION"),
             ("INTERACTION_MIX_REVIEW", "ACTION"),
         ]:
             with self.subTest(kind=kind):
@@ -167,7 +167,7 @@ class PressReviewTimingTests(unittest.TestCase):
     ):
         s = self.s
         self.event_at(6)
-        s.run_mixed_keep(mixed_response(s, "keep_system0"))
+        s.run_mixed_keep(mixed_response(s, "keep_policy"))
         scope = deepcopy(s._mixed_grasp)
         event_count = len(s.mixed_grasp_events)
         with patch.object(s, "_record_mixed_grasp") as record:

@@ -41,7 +41,7 @@ def can_retarget_current(packet):
     """A goal repair cannot erase an executed interaction or exclusive goal."""
     scope = packet.get("mixed_control")
     return (
-        packet.get("owner") == "system0"
+        packet.get("owner") == "policy"
         and not packet.get("successor_after_completion")
         and not packet.get("task_completion_review")
         and not (packet.get("press_review") or {}).get("states")
@@ -55,7 +55,7 @@ def can_retarget_current(packet):
     )
 
 
-class System05SuccessorDirectSession(ReleaseDirectSession):
+class MonitorSuccessorDirectSession(ReleaseDirectSession):
     SUCCESSOR_QUERY_LIMIT = 3
 
     def _successor_decisions(self):
@@ -118,19 +118,19 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         )
 
     def __init__(
-        self, *args, grasp_trend_prefix=False, system0_max_approved_steps=None, **kwargs
+        self, *args, grasp_trend_prefix=False, policy_max_approved_steps=None, **kwargs
     ):
-        if system0_max_approved_steps is not None:
+        if policy_max_approved_steps is not None:
             if (
-                type(system0_max_approved_steps) is not int
-                or not 1 <= system0_max_approved_steps <= 32
+                type(policy_max_approved_steps) is not int
+                or not 1 <= policy_max_approved_steps <= 32
             ):
-                raise ValueError("SYSTEM0 approval limit must be an integer in [1,32]")
+                raise ValueError("Policy approval limit must be an integer in [1,32]")
             if not grasp_trend_prefix:
                 raise ValueError(
-                    "SYSTEM0 approval limit requires grasp-trend prefix replanning"
+                    "Policy approval limit requires grasp-trend prefix replanning"
                 )
-        self.system0_max_approved_steps = system0_max_approved_steps
+        self.policy_max_approved_steps = policy_max_approved_steps
         super().__init__(*args, **kwargs)
         self.awaiting_successor = None
         self.successor_queries = []
@@ -142,13 +142,13 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         self.memory_version = 0
         self.grasp_trend_prefix = bool(grasp_trend_prefix)
         self._approved_prefix_trends = set()
-        self._pending_system0_prefix = None
-        self.system0_prefix_replans = []
+        self._pending_policy_prefix = None
+        self.policy_prefix_replans = []
 
     def _operation_event(self):
         if not getattr(self, "grasp_trend_prefix", False):
             return super()._operation_event()
-        if self.owner != "system0":
+        if self.owner != "policy":
             return None
         feedback = self._release_feedback_event()
         if feedback:
@@ -195,9 +195,9 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             )
         return self._pre_release_event()
 
-    def _system0_prefix_max_steps(self, remaining_steps):
+    def _policy_prefix_max_steps(self, remaining_steps):
         limit = min(len(self.model.pending_actions), int(remaining_steps))
-        approval_limit = getattr(self, "system0_max_approved_steps", None)
+        approval_limit = getattr(self, "policy_max_approved_steps", None)
         return limit if approval_limit is None else min(limit, approval_limit)
 
     def run_until_event(self, *, request_id, reason, steps=None):
@@ -207,27 +207,27 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             )
         if request_id != self.request_id:
             raise ValueError("Stale GPT response request_id")
-        if self.owner != "system0":
-            raise ValueError("SYSTEM0 execution prohibited while GPT owns the subtask")
+        if self.owner != "policy":
+            raise ValueError("Policy execution prohibited while GPT owns the subtask")
         event = self.current_event or {}
         evidence = event.get("closure_evidence") or event.get("evidence", {})
         if steps is None and (evidence.get("trends") or evidence.get("closures")):
             raise ValueError(
-                "Choose SYSTEM0 prefix steps at a grasp trend review, or take over"
+                "Choose Policy prefix steps at a grasp trend review, or take over"
             )
-        limit = self._system0_prefix_max_steps(self.packet["remaining_steps"])
+        limit = self._policy_prefix_max_steps(self.packet["remaining_steps"])
         if (
             steps is None
-            and getattr(self, "system0_max_approved_steps", None) is not None
+            and getattr(self, "policy_max_approved_steps", None) is not None
         ):
             steps = limit
         if steps is not None and (type(steps) is not int or not 1 <= steps <= limit):
             raise ValueError(
-                f"SYSTEM0 prefix steps must be an integer in [1,{limit}], within approval/chunk/horizon limits"
+                f"Policy prefix steps must be an integer in [1,{limit}], within approval/chunk/horizon limits"
             )
         for trend in evidence.get("trends", []):
             self._approved_prefix_trends.add(tuple(trend["key"]))
-        self._pending_system0_prefix = (
+        self._pending_policy_prefix = (
             None
             if steps is None
             else dict(
@@ -265,20 +265,20 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         due = getattr(self, "_observation_due_step", None)
         if (
             getattr(self, "grasp_trend_prefix", False)
-            and self.owner == "system0"
+            and self.owner == "policy"
             and (due is not None)
             and (int(self.task.take_action_cnt) >= due)
             and (not self._terminal())
         ):
-            prefix = self._pending_system0_prefix
+            prefix = self._pending_policy_prefix
             (before_native, before_model) = (
                 int(self.task.take_action_cnt),
                 int(self.model.step_count),
             )
             condition_before = self._condition_summary()
             self._observation_due_step = None
-            discarded = self._discard_system0_suffix()
-            self._prepare_fresh_system0_proposal()
+            discarded = self._discard_policy_suffix()
+            self._prepare_fresh_policy_proposal()
             if (int(self.task.take_action_cnt), int(self.model.step_count)) != (
                 before_native,
                 before_model,
@@ -295,22 +295,22 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
                 new_chunk_serial=self._chunk_serial,
                 fresh_actions=len(self.model.pending_actions),
                 native_actions_during_replan=0,
-                system05_before=condition_before,
-                system05_after=self._condition_summary(),
+                monitor_before=condition_before,
+                monitor_after=self._condition_summary(),
             )
-            self.system0_prefix_replans.append(receipt)
-            self._pending_system0_prefix = None
+            self.policy_prefix_replans.append(receipt)
+            self._pending_policy_prefix = None
             write_json(
-                self.output / "system0_prefix_replans.json", self.system0_prefix_replans
+                self.output / "policy_prefix_replans.json", self.policy_prefix_replans
             )
             event = super()._fresh_pre_action_event()
             if event is None:
                 event = dict(
-                    type="SYSTEM0_PREFIX_REPLANNED_REVIEW",
+                    type="POLICY_PREFIX_REPLANNED_REVIEW",
                     layer="ACTION",
                     blocking=True,
                     evidence=dict(
-                        source="model-selected executed prefix and fresh SYSTEM0 proposal"
+                        source="model-selected executed prefix and fresh Policy proposal"
                     ),
                 )
             event["prefix_replan"] = receipt
@@ -320,7 +320,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
     def publish(self, reason):
         packet = super().publish(reason)
         packet.update(
-            protocol="system05-proposed-successor/exclusive-direct.v1",
+            protocol="monitor-proposed-successor/exclusive-direct.v1",
             memory_version=self.memory_version,
             successor_after_completion=self.awaiting_successor,
         )
@@ -329,23 +329,23 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         packet["successor_after_completion"] = deepcopy(self.awaiting_successor)
         packet["semantic_candidate_decision"] = self._semantic_candidate_decision()
         if getattr(self, "grasp_trend_prefix", False):
-            packet["protocol"] = "system05-successor/grasp-trend-prefix-replan.v2"
+            packet["protocol"] = "monitor-successor/grasp-trend-prefix-replan.v2"
             packet["direct_control_contract"].update(
                 grasp_event="whole-chunk meaningful closing trend or closing edge",
-                keep_system0_steps="GPT-selected prefix; discard suffix and immediately replan at its end",
+                keep_policy_steps="GPT-selected prefix; discard suffix and immediately replan at its end",
             )
-            packet["system0_prefix_contract"] = dict(
+            packet["policy_prefix_contract"] = dict(
                 grasp_review="meaningful closing trend or semantic closing edge in the valid chunk",
                 steps="GPT chooses a positive prefix within max_steps",
-                max_steps=self._system0_prefix_max_steps(packet["remaining_steps"]),
-                approval_limit=getattr(self, "system0_max_approved_steps", None),
+                max_steps=self._policy_prefix_max_steps(packet["remaining_steps"]),
+                approval_limit=getattr(self, "policy_max_approved_steps", None),
                 omitted_non_grasp_steps="uses max_steps"
-                if getattr(self, "system0_max_approved_steps", None) is not None
+                if getattr(self, "policy_max_approved_steps", None) is not None
                 else "runs until the next event",
-                suffix="discarded at prefix end before fresh SYSTEM0 replan and review",
+                suffix="discarded at prefix end before fresh Policy replan and review",
                 replan_steps=32,
-                latest_replan=self.system0_prefix_replans[-1]
-                if self.system0_prefix_replans
+                latest_replan=self.policy_prefix_replans[-1]
+                if self.policy_prefix_replans
                 else None,
             )
         if self.task_completion_review is not None:
@@ -354,28 +354,28 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             packet["allowed_decisions"] = self._completion_review_decisions()
         elif self.awaiting_successor is not None:
             packet["control_phase"] = (
-                "COMPLETED_STAGE_AWAITING_System05_SUCCESSOR_APPROVAL"
+                "COMPLETED_STAGE_AWAITING_MONITOR_SUCCESSOR_APPROVAL"
             )
             packet["allowed_decisions"] = self._successor_decisions()
-        elif self.owner == "system0":
+        elif self.owner == "policy":
             packet["allowed_decisions"].append("complete_subtask")
         if self.task_completion_review is None and self.awaiting_successor is None:
             decision = packet["semantic_candidate_decision"]
             if decision and decision not in packet["allowed_decisions"]:
                 packet["allowed_decisions"].append(decision)
         for acceptance in reversed(self.transition_acceptances):
-            active = packet.get("system05") or {}
+            active = packet.get("monitor") or {}
             if (active.get("committed_idx"), active.get("current_subtask")) == (
                 acceptance["to_committed_idx"],
                 acceptance["current_subtask"],
             ):
                 active["current_subtask_source"] = (
-                    "system05_pending_transition_acceptance"
+                    "monitor_pending_transition_acceptance"
                 )
                 break
         if self.successor_corrections:
             correction = self.successor_corrections[-1]
-            active = packet.get("system05") or {}
+            active = packet.get("monitor") or {}
             if (active.get("committed_idx"), active.get("current_subtask")) == (
                 correction["to_committed_idx"],
                 correction["current_subtask"],
@@ -383,7 +383,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
                 active["current_subtask_source"] = "gpt_semantic_correction"
         if self.current_goal_corrections:
             correction = self.current_goal_corrections[-1]
-            active = packet.get("system05") or {}
+            active = packet.get("monitor") or {}
             if (active.get("committed_idx"), active.get("current_subtask")) == (
                 correction["committed_idx"],
                 correction["current_subtask"],
@@ -417,7 +417,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             or not isinstance(proposal.get("proposal_id"), str)
             or not proposal["proposal_id"]
         ):
-            raise ValueError("A current System05 proposal is required")
+            raise ValueError("A current Monitor proposal is required")
         index = active["committed_idx"]
         if (
             type(proposal.get("from_committed_idx")) is not int
@@ -446,7 +446,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             or not isinstance(candidate, str)
             or not candidate.strip()
         ):
-            raise ValueError("A valid parsed System05 candidate is required")
+            raise ValueError("A valid parsed Monitor candidate is required")
         if (
             normalize(candidate) == normalize(active["current_subtask"])
             and proposal.get("same_text_event_allowed") is not True
@@ -491,7 +491,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             raise ValueError("Explicit candidate acceptance reason required")
         active = self._condition_summary()
         if self._semantic_identity(active) != self._semantic_identity(
-            packet.get("system05") or {}
+            packet.get("monitor") or {}
         ):
             raise ValueError(
                 "The current semantic stage differs from the visible packet"
@@ -523,7 +523,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
                 at_step=int(self.task.take_action_cnt),
             )
         if proposal_id != proposal.get("proposal_id"):
-            raise ValueError("Current System05 proposal_id required")
+            raise ValueError("Current Monitor proposal_id required")
         self._validate_provider_candidate(
             proposal, active, memory_version=self.memory_version
         )
@@ -581,7 +581,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
                     raise ValueError(
                         "Current measured arms must still satisfy the exact initial-joint return"
                     )
-        elif self.owner != "system0":
+        elif self.owner != "policy":
             raise ValueError("Completion requires the current control owner")
         return deepcopy(pending), deepcopy(proposal), deepcopy(active)
 
@@ -692,8 +692,8 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         if acceptance:
             self.history[-1]["response"].update(
                 proposal_id=binding["proposal"]["proposal_id"],
-                source="system05_pending_transition_acceptance",
-                candidate_source="System05",
+                source="monitor_pending_transition_acceptance",
+                candidate_source="Monitor",
             )
 
     def _apply_semantic_state(self, *, next_text, completed, advance):
@@ -703,7 +703,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         if self._accepting_transition is not None:
             self._accepting_transition["record"]["status"] = "committed"
             # Future progress belongs to the new stage. Release the binding
-            # before the parent resumes System0 or drains another frame.
+            # before the parent resumes Policy or drains another frame.
             self._accepting_transition = None
         return condition
 
@@ -720,7 +720,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         self._before_completion_commit()
         previous_version = self.memory_version
         record = dict(
-            source="system05_pending_transition_acceptance",
+            source="monitor_pending_transition_acceptance",
             status="prepared",
             request_id=request_id,
             at_step=int(self.task.take_action_cnt),
@@ -740,7 +740,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         )
         try:
             if self.owner == "gpt":
-                self._discard_system0_suffix()
+                self._discard_policy_suffix()
             return self._commit_successor(
                 pending=pending,
                 candidate=proposal["candidate_subtask"],
@@ -771,7 +771,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         # A terminal proposal grants no new motion authority. Policy-owned
         # verification uses exact candidates/local corrections and the ordinary
         # escalation gate. Existing approved direct ownership is preserved.
-        if self.owner == "system0":
+        if self.owner == "policy":
             return ["approve", "edit", "eef", "takeover", "repair_semantics", "stop"]
         return ["eef", "stop"]
 
@@ -788,7 +788,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         )
         self._before_completion_commit()
         review = dict(
-            source="system05_terminal_candidate_verification",
+            source="monitor_terminal_candidate_verification",
             status="agent_approved",
             request_id=request_id,
             at_step=int(self.task.take_action_cnt),
@@ -810,8 +810,8 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         )
         # Keep the exact current candidate when policy-owned. A visual
         # completion claim must not create an exclusive recovery or its facts.
-        if self.owner != "system0":
-            self._discard_system0_suffix()
+        if self.owner != "policy":
+            self._discard_policy_suffix()
         if self.takeover is not None:
             self.takeover.update(
                 completed=True,
@@ -866,10 +866,10 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         # Transactional proposals still cannot change the committed final goal.
         identity = (int(self.task.take_action_cnt), int(self.model.step_count))
         super()._ingest_before_external_action()
-        if self.owner == "system0" and self.model.pending_actions:
+        if self.owner == "policy" and self.model.pending_actions:
             # Verification may ingest a frame while retaining a partially
             # consumed candidate. Its next ACK must not ingest that frame again.
-            self._system0_preview_prepared_for = identity
+            self._policy_preview_prepared_for = identity
 
     def setup(self):
         packet = super().setup()
@@ -880,12 +880,12 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             manifest = json.loads(path.read_text())
             manifest.update(
                 grasp_trend_prefix=True,
-                system0_max_approved_steps=getattr(
-                    self, "system0_max_approved_steps", None
+                policy_max_approved_steps=getattr(
+                    self, "policy_max_approved_steps", None
                 ),
                 gripper_review="whole-chunk meaningful narrowing or closing edge",
                 meaningful_gripper_drop=0.02,
-                system0_prefix_end="discard old suffix then immediate zero-action fresh replan",
+                policy_prefix_end="discard old suffix then immediate zero-action fresh replan",
             )
             write_json(path, manifest)
         return packet
@@ -898,10 +898,10 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
                 "Task completion verification retains the current final goal"
             )
         if self.awaiting_successor is not None:
-            raise ValueError("A completed stage already awaits System05 approval")
+            raise ValueError("A completed stage already awaits Monitor approval")
         if next_text is not None:
             raise ValueError(
-                "Completion cannot supply a GPT-written next_text; query System05 first"
+                "Completion cannot supply a GPT-written next_text; query Monitor first"
             )
         if (
             request_id != self.request_id
@@ -916,7 +916,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             raise ValueError("Explicit completion reason required")
         active = self._condition_summary()
         if self._semantic_identity(active) != self._semantic_identity(
-            self.packet.get("system05") or {}
+            self.packet.get("monitor") or {}
         ):
             raise ValueError(
                 "The current semantic stage differs from the visible completion review"
@@ -947,7 +947,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
                 raise ValueError("Matching whole-stage takeover required")
             # A successor query executes no motion and transfers no ownership.
             # Exact initial joints are checked at actionable handoff, not here.
-        elif self.owner != "system0":
+        elif self.owner != "policy":
             raise ValueError("Completion requires the current control owner")
         return deepcopy(active)
 
@@ -989,10 +989,10 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         self._before_completion_commit()
         self._record_review(
             request_id=request_id,
-            decision="complete_stage_query_system05",
+            decision="complete_stage_query_monitor",
             reason=reason,
         )
-        self._discard_system0_suffix()
+        self._discard_policy_suffix()
         previous_version = self.memory_version
         self.memory_version += 1
         try:
@@ -1058,7 +1058,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             )
         proposal = pending["proposal"]
         self.history[-1]["result"] = dict(
-            source="System05_SUCCESSOR_FROM_COMPLETED_MEMORY",
+            source="MONITOR_SUCCESSOR_FROM_COMPLETED_MEMORY",
             executed_steps=0,
             proposal=proposal,
             reused_rejections=deepcopy(pending.get("reused_rejections", [])),
@@ -1072,7 +1072,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         if pending.get("blocking_events"):
             self._next_event["additional_events"] = deepcopy(pending["blocking_events"])
         return dict(
-            result=None, packet=self.publish("system05_successor_from_completed_memory")
+            result=None, packet=self.publish("monitor_successor_from_completed_memory")
         )
 
     def _collect_successor_proposal(self, pending):
@@ -1084,7 +1084,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         )
         proposal = dict(
             proposal,
-            system05_proposal_id=proposal["proposal_id"],
+            monitor_proposal_id=proposal["proposal_id"],
             proposal_id=f"{proposal['proposal_id']}-review{len(self.successor_queries) + 1}",
         )
         pending["proposal"] = proposal
@@ -1094,7 +1094,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
 
     def retry_successor(self, *, request_id, reason, evidence):
         if self.awaiting_successor is None:
-            raise ValueError("No System05 successor is awaiting review")
+            raise ValueError("No Monitor successor is awaiting review")
         if (
             self.awaiting_successor.get("query_attempts", 0)
             >= self.SUCCESSOR_QUERY_LIMIT
@@ -1109,7 +1109,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         self._check_completion_not_retracted(evidence)
         self._record_review(
             request_id=request_id,
-            decision="reject_and_requery_system05_successor",
+            decision="reject_and_requery_monitor_successor",
             reason=reason,
         )
         self.awaiting_successor.setdefault("rejected_candidates", []).append(
@@ -1138,7 +1138,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             request_id in self._resolved_request_ids
             or self.packet.get("request_id") != request_id
             or self.packet.get("successor_after_completion") != pending
-            or self._semantic_identity(self.packet.get("system05") or {})
+            or self._semantic_identity(self.packet.get("monitor") or {})
             != self._semantic_identity(active)
         ):
             raise ValueError(
@@ -1192,7 +1192,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             )
         self.memory_version = version
         self.awaiting_successor = None
-        discarded = self._discard_system0_suffix()
+        discarded = self._discard_policy_suffix()
         record = dict(
             at_step=int(self.task.take_action_cnt),
             proposal_id=proposal_id,
@@ -1202,7 +1202,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             committed_idx=active["committed_idx"],
             completed=list(active["approved_completed_subtasks"]),
             executed_steps=0,
-            discarded_system0_suffix=discarded,
+            discarded_policy_suffix=discarded,
         )
         records = getattr(self, "completion_withdrawals", [])
         records.append(record)
@@ -1217,8 +1217,8 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         )
         write_json(self.output / "completion_withdrawals.json", records)
         write_json(self.output / "history.json", self.history)
-        if self.owner == "system0":
-            self._prepare_fresh_system0_proposal()
+        if self.owner == "policy":
+            self._prepare_fresh_policy_proposal()
         self._next_event = dict(
             type="CURRENT_STAGE_INCOMPLETE",
             layer="SUBTASK",
@@ -1235,7 +1235,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
     def _successor_transaction(self, request_id, proposal_id):
         pending = self.awaiting_successor
         if pending is None or proposal_id != pending["proposal"]["proposal_id"]:
-            raise ValueError("Current System05 successor proposal required")
+            raise ValueError("Current Monitor successor proposal required")
         if (
             request_id != self.request_id
             or int(self.task.take_action_cnt) != pending["at_step"]
@@ -1294,11 +1294,11 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             or (not candidate.strip())
         ):
             raise ValueError(
-                "Invalid System05 proposal: reject and requery without moving"
+                "Invalid Monitor proposal: reject and requery without moving"
             )
         if next_text is not None and next_text != candidate:
             raise ValueError(
-                "System0 next_text must exactly equal this System05 candidate; no paraphrase"
+                "Policy next_text must exactly equal this Monitor candidate; no paraphrase"
             )
         if self._is_terminal_candidate(candidate):
             raise ValueError("Completion prediction is not a new actionable stage")
@@ -1307,7 +1307,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             and proposal.get("same_text_event_allowed") is not True
         ):
             raise ValueError(
-                "Same-text successor requires an explicit new-event contract from System05"
+                "Same-text successor requires an explicit new-event contract from Monitor"
             )
         return self._commit_successor(
             pending=pending,
@@ -1343,7 +1343,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             and normalize(proposal.get("memory_update"))
             == normalize(active["current_subtask"])
         ):
-            raise ValueError("Use handoff for the unchanged System05 candidate")
+            raise ValueError("Use handoff for the unchanged Monitor candidate")
         if normalize(candidate) == normalize(active["current_subtask"]) and not (
             proposal.get("same_text_event_allowed") is True
             or proposal.get("source_event_instance_mode") is True
@@ -1417,7 +1417,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         previous_pending = self.awaiting_successor
         self.awaiting_successor = None
         try:
-            if self.owner == "system0":
+            if self.owner == "policy":
                 return super().repair_semantics(
                     request_id=request_id,
                     reason=reason,
@@ -1442,7 +1442,7 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             raise
 
     def _validate_repair_memory(self, *, next_text, completed, advance):
-        if self.task_completion_review is not None and self.owner != "system0":
+        if self.task_completion_review is not None and self.owner != "policy":
             raise ValueError(
                 "Direct verification retains its approved goal until an authorized handoff"
             )
@@ -1490,17 +1490,17 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
                 or request_id in self._resolved_request_ids
                 or self.packet.get("request_id") != request_id
                 or self.packet.get("step_id") != int(self.task.take_action_cnt)
-                or self.owner != "system0"
+                or self.owner != "policy"
                 or self.awaiting_successor is not None
                 or self._semantic_identity(active)
-                != self._semantic_identity(self.packet.get("system05") or {})
+                != self._semantic_identity(self.packet.get("monitor") or {})
                 or (
                     "memory_version" in self.packet
                     and self.packet["memory_version"] != self.memory_version
                 )
             ):
                 raise ValueError(
-                    "Goal repair requires the current unresolved System0 review"
+                    "Goal repair requires the current unresolved Policy review"
                 )
             if (
                 not isinstance(kwargs.get("reason"), str)
@@ -1557,17 +1557,17 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
             write_json(self.output / "task_completion_review.json", review)
         return reply
 
-    def resume_system0(self, **kwargs):
+    def resume_policy(self, **kwargs):
         if self.task_completion_review is not None:
             raise ValueError(
                 "Task completion verification does not authorize a policy handoff"
             )
-        return super().resume_system0(**kwargs)
+        return super().resume_policy(**kwargs)
 
     def _finish(self, reason, *, early_stop=False):
         result = super()._finish(reason, early_stop=early_stop)
         result.update(
-            system05_successor_direct=True,
+            monitor_successor_direct=True,
             successor_queries=len(self.successor_queries),
             awaiting_successor_approval=self.awaiting_successor is not None,
         )
@@ -1599,9 +1599,9 @@ class System05SuccessorDirectSession(ReleaseDirectSession):
         if getattr(self, "grasp_trend_prefix", False):
             result.update(
                 grasp_trend_prefix=True,
-                system0_prefix_replans=len(self.system0_prefix_replans),
-                system0_max_approved_steps=getattr(
-                    self, "system0_max_approved_steps", None
+                policy_prefix_replans=len(self.policy_prefix_replans),
+                policy_max_approved_steps=getattr(
+                    self, "policy_max_approved_steps", None
                 ),
             )
         write_json(self.output / "result.json", result)

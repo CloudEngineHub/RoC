@@ -33,7 +33,7 @@ STANDING = (
 )
 ORDER = (
     "instruction",
-    "system05",
+    "monitor",
     "previous_result",
     "new_execution_segments",
     "images",
@@ -41,7 +41,7 @@ ORDER = (
     "current_eef",
     "measured_finger_joints_m",
     "robot_tool_geometry",
-    "system0_proposal",
+    "policy_proposal",
     "mixed_control",
     "supervisor_event",
     "pending_transition",
@@ -224,7 +224,7 @@ def present(root, packet, *, recipient=None):
             if key not in before["standing"] or before["standing"][key] != value:
                 standing[key] = value
             after["standing"][key] = value
-        proposal = visible.get("system0_proposal")
+        proposal = visible.get("policy_proposal")
         motion_key = None
         header = None
         if isinstance(proposal, dict) and "candidate_full_motion_table" in proposal:
@@ -287,7 +287,7 @@ def present(root, packet, *, recipient=None):
         for key in present_standing:
             reconstructed[key] = after["standing"][key]
         if motion_key is not None:
-            p = reconstructed["system0_proposal"]
+            p = reconstructed["policy_proposal"]
             p.pop("motion")
             p.pop("mechanics", None)
             p.update(header)

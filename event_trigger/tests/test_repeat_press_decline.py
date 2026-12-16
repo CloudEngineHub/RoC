@@ -16,7 +16,7 @@ def session():
     )
     return SimpleNamespace(
         task=SimpleNamespace(take_action_cnt=205, step_lim=500),
-        owner="system0",
+        owner="policy",
         owner_epoch=3,
         semantic_version=3,
         memory_version=3,
@@ -29,7 +29,7 @@ def session():
         task_completion_review=None,
         _observation_due_step=None,
         _active_action_review=None,
-        system0_review_prefix=32,
+        policy_review_prefix=32,
         press_routine_config=dict(enabled=True),
     )
 

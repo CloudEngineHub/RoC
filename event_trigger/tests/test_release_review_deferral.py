@@ -50,7 +50,7 @@ class ReleaseReviewDeferralTests(unittest.TestCase):
         self.assertEqual(len(s._experience), 64)
         # The next existing review can confirm old placement and authorize the
         # new closing candidate together. New acquisition is not silently lost.
-        r = mixed_response(s, "keep_system0", 1)
+        r = mixed_response(s, "keep_policy", 1)
         r.update(release_outcomes={"left": "released"}, evidence=evidence(s))
         s.run_mixed_keep(r)
         self.assertEqual(s.task.take_action_cnt, 66)
@@ -108,7 +108,7 @@ class ReleaseReviewDeferralTests(unittest.TestCase):
                         anchor_z=0.0, descended=True, retreated=False
                     )
                 elif problem == "tracking":
-                    original = s._record_system0_step_experience
+                    original = s._record_policy_step_experience
 
                     def record(row, before):
                         row["controller_status"] = dict(
@@ -116,7 +116,7 @@ class ReleaseReviewDeferralTests(unittest.TestCase):
                         )
                         return original(row, before)
 
-                    s._record_system0_step_experience = record
+                    s._record_policy_step_experience = record
                 s.publish("Preserve an unresolved interaction or execution exception")
                 self.run_prefix()
                 self.assertEqual(s.task.take_action_cnt, 33)

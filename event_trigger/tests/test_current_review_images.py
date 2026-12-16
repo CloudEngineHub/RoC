@@ -35,7 +35,7 @@ def test_current_review_uses_real_cameras_without_marking_old_images_seen(
     fixture.setUp()
     try:
         packet = dict(
-            fixture.packet, skill_route=dict(skill=skill), owner="system0", **fields
+            fixture.packet, skill_route=dict(skill=skill), owner="policy", **fields
         )
         delivery = InstructionDelivery()
         images = InteractionImages()
@@ -74,29 +74,29 @@ def test_current_review_uses_real_cameras_without_marking_old_images_seen(
     ("owner", "skill", "event", "modes", "cue"),
     [
         (
-            "system0",
+            "policy",
             "robot-grasp-mix",
             "PROGRESS_DECLINE_REVIEW",
-            ["keep_system0", "accept_transition"],
+            ["keep_policy", "accept_transition"],
             "immediate motion",
         ),
         (
-            "system0",
+            "policy",
             "robot-grasp-mix",
             "INTERACTION_MIX_REVIEW",
             ["approve", "accept_transition"],
             "unfinished work",
         ),
-        ("system0", "robot-grasp-mix", "INTERACTION_MIX_REVIEW", ["approve"], "grip"),
+        ("policy", "robot-grasp-mix", "INTERACTION_MIX_REVIEW", ["approve"], "grip"),
         (
-            "system0",
+            "policy",
             "robot-event-review",
             "SUBTASK_SUBMISSION_REVIEW",
             ["accept_transition"],
             "handoff",
         ),
         (
-            "system0",
+            "policy",
             "robot-event-review",
             "SUBTASK_SUBMISSION_REVIEW",
             ["eef", "verify_completion"],

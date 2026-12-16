@@ -5,12 +5,12 @@ import os
 from pathlib import Path
 
 
-def create_system0(usr_args):
+def create_policy(usr_args):
     arguments = dict(usr_args)
     receipt_path = arguments.pop("provider_receipt_path", None)
-    if arguments.pop("system05_protocol", None) is not None:
+    if arguments.pop("monitor_protocol", None) is not None:
         raise ValueError(
-            "system05_protocol was removed; use the standard monitor provider"
+            "The standard monitor provider sets its own protocol"
         )
     from policy.provider import get_model
 

@@ -9,19 +9,19 @@ import numpy as np
 def _binding(session):
     approval = getattr(session, "_active_action_review", None)
     response = getattr(session, "_mixed_response", None) or {}
-    if not approval or response.get("mode") not in ("approve", "keep_system0"):
+    if not approval or response.get("mode") not in ("approve", "keep_policy"):
         return None
     now = int(session.task.take_action_cnt)
     used = approval["executed_steps"]
     steps = approval["requested_steps"]
-    proposal = (session.packet or {}).get("system0_proposal") or {}
+    proposal = (session.packet or {}).get("policy_proposal") or {}
     goal = session._condition_summary()
     if (
         not 0 < used < steps <= 32
         or response.get("steps") != steps
         or now != approval["start_step"] + used
         or (response.get("assessment") or {}).get("intent_status") != "aligned"
-        or session.owner != "system0"
+        or session.owner != "policy"
         or proposal.get("owner_epoch") != session.owner_epoch
         or proposal.get("semantic_version") != session.semantic_version
         or approval["source_chunk_serial"] != session._chunk_serial
@@ -91,7 +91,7 @@ def deliver(session, event):
     now = int(session.task.take_action_cnt)
     if (
         session.request_id != notice["request"]
-        or session.owner != "system0"
+        or session.owner != "policy"
         or session.owner_epoch != notice["epoch"]
         or session.semantic_version != notice["semantic"]
         or session._condition_summary().get("instance_id") != notice["instance"]

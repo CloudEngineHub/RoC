@@ -109,7 +109,7 @@ def select_stroke(records, entry_step, current_step, press_arms, frames=None):
             # unfinished stroke. Both native EEF and edited policy ACKs count.
             active_correction = any(
                 selected["start_ack"] < r["after_step_id"] <= current_step
-                and r.get("source") in ("GPT_ACTION", "GPT_SYSTEM0_EDIT")
+                and r.get("source") in ("GPT_ACTION", "GPT_POLICY_EDIT")
                 and arm in r.get("before_eef", {})
                 and arm in r.get("after_eef", {})
                 and coordinate(r["after_eef"][arm]["position"], arm, frames)

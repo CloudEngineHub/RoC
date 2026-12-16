@@ -43,7 +43,7 @@ WORKER_INPUT_POLICY = (
     "Call helper(complete_decision) only after delivery.complete=true, ready=true and all images are visible; pages are already reconstructed. "
     "Judge the exact current candidate. Submit the motion-only form for an aligned ordinary approval when offered. "
     "Do not reread complete current/schema/NOTES packets or print helper/keys. Read current_review first. "
-    "Candidate columns and units are input.system0_proposal.candidate_motion_columns/candidate_motion_units beside motion. "
+    "Candidate columns and units are input.policy_proposal.candidate_motion_columns/candidate_motion_units beside motion. "
     "press_motion_constraints always includes status/applicable/reason/value; not_applicable means inapplicable here, not a missing packet or required host field. "
     'Locate current fields only through helper(null,{kind:"fields",fields:["press_motion_constraints","candidate_motion_columns"]}). '
     "It returns present/not_applicable/missing; instructions supplies rules, not current values. Report a specific defect only for missing fields; never guess them. "
@@ -182,7 +182,7 @@ def worker_directory(root, worker_id):
 
 
 def native_key(packet, generation):
-    scope, goal = packet.get("mixed_control") or {}, packet.get("system05") or {}
+    scope, goal = packet.get("mixed_control") or {}, packet.get("monitor") or {}
     return [
         generation,
         packet.get("owner"),
@@ -211,7 +211,7 @@ def assign(root, event):
     from .stage_memory import lifetime
 
     stage_lifetime = lifetime(root) == "subtask"
-    committed_idx = (packet.get("system05") or {}).get("committed_idx")
+    committed_idx = (packet.get("monitor") or {}).get("committed_idx")
     subtask_identity = (
         ["committed_idx", committed_idx]
         if type(committed_idx) is int
@@ -391,7 +391,7 @@ def acknowledged_memory(root, packet):
         directory.mkdir(parents=True, exist_ok=True)
         atomic(directory / (event_id + ".json"), row)
         rows.append(row)
-    stage = (packet.get("system05") or {}).get("instance_id")
+    stage = (packet.get("monitor") or {}).get("instance_id")
     corrections = [
         i
         for i, row in enumerate(rows)
@@ -455,7 +455,7 @@ def acknowledged_memory(root, packet):
         meaning="Delta of accepted public judgments and actual ACK intervals, at most four full records. "
         "The first worker view includes latest two judgments plus latest two stage corrections. "
         "ACKs and judgments do not prove object outcomes. Full records are directory/<record_id>.json; "
-        "retrieve only relevant records if needed. Native allowed_decisions and current System0.5 remain authoritative.",
+        "retrieve only relevant records if needed. Native allowed_decisions and current monitor state remain authoritative.",
     )
     if subtask_lifetime and through < 0:
         result["completed_subtask_keys"] = publish(root)
@@ -1020,7 +1020,7 @@ def await_next(root, worker_id, event_id):
             "Only the actual staged-decision worker can wait for its successor"
         )
     packet = read(directory / "view.json").get("input", {})
-    stage_instance = (packet.get("system05") or {}).get("instance_id")
+    stage_instance = (packet.get("monitor") or {}).get("instance_id")
     while True:
         failure = worker_directory(root, worker_id) / "pump_failure.json"
         if failure.exists():

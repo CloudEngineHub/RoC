@@ -73,8 +73,8 @@ def normalize(observation_path, out, start_step=None, end_step=None):
     step = packet['step_id']
     if not isinstance(step, int) or step < 0:
         raise ValueError('Invalid current ACK')
-    if packet.get('owner') == 'gpt' and packet.get('system0_proposal'):
-        raise ValueError('Exclusive direct must not contain a System0 candidate')
+    if packet.get('owner') == 'gpt' and packet.get('policy_proposal'):
+        raise ValueError('Exclusive direct must not contain a Policy candidate')
     current_eef = measured_pose(packet['current_eef'])
     current_images = image_refs(packet['images'], root, step, 'current', observation_path.parent)
     experience = packet['episode_experience']
@@ -142,15 +142,15 @@ def normalize(observation_path, out, start_step=None, end_step=None):
             last_execution['requested_minus_measured_world_m'] = {
                 arm: [a-b for a, b in zip(requested[arm]['position'], current_eef[arm]['position'])]
                 for arm in ('left', 'right')}
-    system05 = packet.get('system05') or {}
+    monitor = packet.get('monitor') or {}
     packed = dict(
         schema='robot-public-input-v1',
         binding={k: packet[k] for k in
                  ('episode_id', 'request_id', 'step_id', 'owner', 'control_phase')},
         goal=dict(native_instruction=packet['instruction'],
-                  system05={k: system05[k] for k in ('current_subtask', 'instance_id', 'semantic_version',
+                  monitor={k: monitor[k] for k in ('current_subtask', 'instance_id', 'semantic_version',
                        'committed_idx', 'approved_completed_subtasks', 'local_progress',
-                       'global_progress', 'state_event') if k in system05}),
+                       'global_progress', 'state_event') if k in monitor}),
         current=dict(images=current_images, measured_eef=current_eef,
                      robot_state_14=packet['current_state'],
                      gripper_state_semantics='Opening command is not measured finger gap'),

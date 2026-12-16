@@ -24,7 +24,7 @@ def fixture(tmp_path):
         instruction="Repeat the same operation twice.",
         step_id=0,
         request_id="initial",
-        system05=dict(
+        monitor=dict(
             instance_id="s0_idx0",
             current_subtask="Repeat.",
             approved_completed_subtasks=[],
@@ -36,7 +36,7 @@ def fixture(tmp_path):
         initial,
         step_id=20,
         request_id="new",
-        system05=dict(
+        monitor=dict(
             instance_id="s1_idx1",
             current_subtask="Repeat.",
             approved_completed_subtasks=["Repeat."],
@@ -106,9 +106,9 @@ def test_only_post_provider_commit_can_retire_same_label_occurrence(tmp_path):
 def test_no_cut_on_uncommitted_stage_or_unconfirmed_turn(tmp_path, change):
     state, p, r, packet, calls = fixture(tmp_path)
     if change == "proposal_only":
-        packet["system05"]["instance_id"] = "s0_idx0"
+        packet["monitor"]["instance_id"] = "s0_idx0"
     elif change == "local_repair":
-        packet["system05"]["approved_completed_subtasks"] = []
+        packet["monitor"]["approved_completed_subtasks"] = []
     elif change == "uncommitted":
         (r.session.output / "stage_commits.json").write_text("[]")
     elif change == "active_turn":
@@ -215,10 +215,10 @@ def test_delayed_review_uses_reset_frame_and_preserves_current_goal():
         episode_id="ep",
         step_id=120,
         images=[dict(camera="cam_high", path="at_grasp.png")],
-        system05=dict(committed_idx=1, current_subtask="Pick up the match"),
+        monitor=dict(committed_idx=1, current_subtask="Pick up the match"),
     )
     state = StageContext(late, reset)
-    assert state.initial["images"] == reset["images"] and state.goal == late["system05"]
+    assert state.initial["images"] == reset["images"] and state.goal == late["monitor"]
     with pytest.raises(ValueError):
         StageContext(late)
     with pytest.raises(ValueError):

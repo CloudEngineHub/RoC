@@ -791,7 +791,7 @@ def _record(bound, record_id, segment_range=None):
         record_id=record_id,
         record=row,
         meaning="A public same-episode record, not object truth. "
-        "Current System0.5 remains the authoritative committed semantic state.",
+        "The monitor stores the committed subtask and memory.",
     )
 
 

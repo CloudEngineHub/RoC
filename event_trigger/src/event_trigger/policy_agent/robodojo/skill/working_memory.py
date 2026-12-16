@@ -40,7 +40,7 @@ def save_decision(workspace, packet, receipt):
     if receipt.get("decision_tool_call_id"):
         identity += ":" + receipt["decision_tool_call_id"]
     marker = "<!-- accepted-decision:" + identity + " -->"
-    goal = packet.get("system05") or {}
+    goal = packet.get("monitor") or {}
     entry = dict(
         judged_at_step=packet["step_id"],
         stage={k: goal[k] for k in ("instance_id", "current_subtask") if k in goal},

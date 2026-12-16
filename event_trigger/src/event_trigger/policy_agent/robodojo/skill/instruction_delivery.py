@@ -63,8 +63,8 @@ def _action_review(packet, skill, event, handoff):
             "Intervene for visible unfinished work, an observed miss, or a conflicting successor."
         )
     if (packet.get("finish_routing") or {}).get("policy_finishes"):
-        if "resume_system0" in packet.get("allowed_decisions", ()):
-            return "Correct the remaining mismatch, then resume_system0 as soon as the original policy can finish the current goal."
+        if "resume_policy" in packet.get("allowed_decisions", ()):
+            return "Correct the remaining mismatch, then resume_policy as soon as the original policy can finish the current goal."
         return "Approve aligned policy motion. Correct a likely mismatch now, then let the original policy perform the finishing motion."
     if (packet.get("press_review") or {}).get("low_point"):
         return "At the low point apply the supplied loading guide to the current frame and exact candidate."
@@ -106,14 +106,14 @@ class InstructionDelivery:
         if packet.get("initial_goal_review"):
             shared = SHARED[:1]
             method = "context/skills/robot-event-review/initial-goal.md"
-        elif packet.get("owner") == "system0":
+        elif packet.get("owner") == "policy":
             shared += ("context/skills/robot-grasp-mix/gate.md",)
         methods = [method]
         if packet.get("task_completion_review"):
             methods.append(METHOD["robot-subtask-handoff"])
             methods.append(
                 METHOD["robot-grasp-mix"]
-                if packet.get("owner") == "system0"
+                if packet.get("owner") == "policy"
                 else METHOD["robot-direct-control"]
             )
         if packet.get("pending_transition") or packet.get("successor_after_completion"):

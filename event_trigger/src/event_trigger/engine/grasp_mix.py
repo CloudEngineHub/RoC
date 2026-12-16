@@ -6,7 +6,7 @@ from copy import deepcopy
 from .hybrid_session import (
     HybridDirectSession,
     requires_action_prefix,
-    system0_decisions,
+    policy_decisions,
 )
 from .release_cue import release_cues
 from .interaction_geometry import coordinate, directions, bind_directions
@@ -58,8 +58,8 @@ class GraspMixSession(HybridDirectSession):
             blocked.update(FINAL_CORRECTIONS)
         last = self._experience[-1] if self._experience else {}
         if (
-            self.owner != "system0"
-            or last.get("source") != "SYSTEM0_POLICY"
+            self.owner != "policy"
+            or last.get("source") != "POLICY_ACTION"
             or last.get("after_step_id", -1) <= self._policy_finish[2]
         ):
             blocked.update(("complete_subtask", "verify_completion"))
@@ -72,7 +72,7 @@ class GraspMixSession(HybridDirectSession):
             and not self.awaiting_successor
             and not self.task_completion_review
         ):
-            packet["allowed_decisions"].append("resume_system0")
+            packet["allowed_decisions"].append("resume_policy")
 
     def _press_arms(self):
         profile = self._press_profile
@@ -125,7 +125,7 @@ class GraspMixSession(HybridDirectSession):
     def operation_review_request(self):
         if self.awaiting_successor is not None:
             return dict(target="successor", press_arms=[])
-        if self.owner == "system0" and (
+        if self.owner == "policy" and (
             not self._mixed_grasp_scope()
             or not self._press_profile
             or self._press_profile["goal"] != self._operation_goal()
@@ -339,7 +339,7 @@ class GraspMixSession(HybridDirectSession):
                             if actions.get(a) == "load"
                         },
                         request_id=self.request_id,
-                        proposal_id=(self.packet.get("system0_proposal") or {}).get(
+                        proposal_id=(self.packet.get("policy_proposal") or {}).get(
                             "proposal_id"
                         ),
                     )
@@ -463,7 +463,7 @@ class GraspMixSession(HybridDirectSession):
         arms = self._press_arms()
         if (
             not arms
-            or self.owner != "system0"
+            or self.owner != "policy"
             or packet.get("rollout_finished")
             or self._press_profile.get("outcome_verified")
             or not outcome_review_due(packet)
@@ -541,7 +541,7 @@ class GraspMixSession(HybridDirectSession):
         if (
             scope
             and repair
-            and self.owner == "system0"
+            and self.owner == "policy"
             and self.owner_epoch == repair["owner_epoch"] + 1
             and self._operation_goal() == repair["goal"]
         ):
@@ -551,7 +551,7 @@ class GraspMixSession(HybridDirectSession):
                 owner_epoch=self.owner_epoch, instance_id=goal.get("instance_id")
             )
         if scope and (
-            self.owner != "system0"
+            self.owner != "policy"
             or scope["owner_epoch"] != self.owner_epoch
             or any(
                 scope[k] != goal.get(k)
@@ -647,13 +647,13 @@ class GraspMixSession(HybridDirectSession):
         exception = execution_exception(self)
         if (
             not self.review_gripper_release
-            and self.owner == "system0"
+            and self.owner == "policy"
             and self._experience
         ):
             last = self._experience[-1]
             status = last.get("controller_status") or {}
             if (
-                last.get("source") == "SYSTEM0_POLICY"
+                last.get("source") == "POLICY_ACTION"
                 and last.get("after_step_id") == int(self.task.take_action_cnt)
                 and (
                     status.get("tracking_ok") is False
@@ -661,7 +661,7 @@ class GraspMixSession(HybridDirectSession):
                 )
             ):
                 return dict(
-                    type="SYSTEM0_EXECUTION_EXCEPTION",
+                    type="POLICY_EXECUTION_EXCEPTION",
                     layer="ACTION",
                     blocking=True,
                     evidence=dict(
@@ -680,7 +680,7 @@ class GraspMixSession(HybridDirectSession):
         low = low_event(self)
         if low:
             return low
-        if self.owner != "system0":
+        if self.owner != "policy":
             return None
         from .press_routine import suppress_nominal_review
 
@@ -844,7 +844,7 @@ class GraspMixSession(HybridDirectSession):
         event = deliver(self, resume_at_event(self, super()._fresh_pre_action_event()))
         return deliver_repeat_decline(self, event)
 
-    def _before_system0_dispatch(self):
+    def _before_policy_dispatch(self):
         from .press_continuation import active
 
         active(self)
@@ -986,7 +986,7 @@ class GraspMixSession(HybridDirectSession):
         if (
             semantic
             and validate_action
-            and self.packet.get("system0_proposal") is None
+            and self.packet.get("policy_proposal") is None
             and response["mode"] in ("verify_completion", "complete_subtask")
         ):
             # A queried terminal successor has no next motion candidate. Still
@@ -1005,8 +1005,8 @@ class GraspMixSession(HybridDirectSession):
             validate_action = False
         if semantic and validate_action:
             checked.update(
-                mode="keep_system0",
-                proposal_id=self.packet["system0_proposal"]["proposal_id"],
+                mode="keep_policy",
+                proposal_id=self.packet["policy_proposal"]["proposal_id"],
             )
         if validate_action:
             self._validate_mixed(checked)
@@ -1167,10 +1167,10 @@ class GraspMixSession(HybridDirectSession):
         }
         phases = response.get("press_actions") or {}
         if new_presses and (
-            response["mode"] == "keep_system0" or not new_presses <= phases.keys()
+            response["mode"] == "keep_policy" or not new_presses <= phases.keys()
         ):
             # The old effect receipt does not classify a newly discovered press.
-            # In particular keep_system0 has no next-press phase assessment.
+            # In particular keep_policy has no next-press phase assessment.
             # Keep the exact candidate unexecuted so whole-stage completion may
             # cancel it, or a fresh mixed decision may explicitly review it.
             self._record_review(
@@ -1605,7 +1605,7 @@ class GraspMixSession(HybridDirectSession):
                 goals=deepcopy(scope["goals"]),
                 entry_step_id=scope["entry_step_id"],
                 policy_execution_limit=min(
-                    32, self._system0_prefix_max_steps(packet["remaining_steps"])
+                    32, self._policy_prefix_max_steps(packet["remaining_steps"])
                 ),
                 correction_execution_limit=min(5, packet["remaining_steps"]),
             )
@@ -1623,10 +1623,10 @@ class GraspMixSession(HybridDirectSession):
                     scope["release_handback_options"]
                 )
             packet["execution_mode"] = "hybrid"
-            packet["allowed_decisions"] = system0_decisions(
+            packet["allowed_decisions"] = policy_decisions(
                 packet.get("supervisor_event"), grasp=scope, step_id=packet["step_id"]
             )
-            proposal = packet.get("system0_proposal")
+            proposal = packet.get("policy_proposal")
             if proposal:
                 proposal["interpretation"] = (
                     "Unexecuted own-robot intent for exact prefix approval or edit/EEF correction. FK does not simulate contact or object outcomes."
@@ -1645,13 +1645,13 @@ class GraspMixSession(HybridDirectSession):
             packet["operation_review"] = request
         if (
             packet["step_id"] == 0
-            and packet.get("owner") == "system0"
+            and packet.get("owner") == "policy"
             and not scope
             and (packet.get("supervisor_event") or {}).get("type") == "INITIAL_REVIEW"
             and not requires_action_prefix(packet.get("supervisor_event"))
         ):
             packet["initial_goal_review"] = True
-            packet["allowed_decisions"] = ["keep_system0", "repair_semantics", "stop"]
+            packet["allowed_decisions"] = ["keep_policy", "repair_semantics", "stop"]
         if not packet.get("rollout_finished"):
             if packet.get("task_completion_review") is not None:
                 packet["control_phase"] = "TASK_COMPLETION_REVIEW"
@@ -1662,7 +1662,7 @@ class GraspMixSession(HybridDirectSession):
                 decision = self._semantic_candidate_decision()
                 if scope and packet["step_id"] == scope["entry_step_id"]:
                     packet["allowed_decisions"].append("complete_subtask")
-                eligible = not scope or "keep_system0" in packet["allowed_decisions"]
+                eligible = not scope or "keep_policy" in packet["allowed_decisions"]
                 returned = (
                     self.owner != "gpt"
                     or not self.require_initial_joint_return
@@ -1737,7 +1737,7 @@ def main():
                     original_history(self.session._policy_history, packet["step_id"]),
                 )
                 packet = original_packet(packet, history)
-                proposal = packet.get("system0_proposal")
+                proposal = packet.get("policy_proposal")
                 if proposal:
                     # The raw commands are in proposal_path; present own FK once.
                     proposal.pop("actions_qpos", None)

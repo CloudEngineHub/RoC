@@ -156,7 +156,7 @@ class EnvironmentDouble:
         return observation[CAMERAS[0]]
 
 
-class System05Double:
+class MonitorDouble:
     def __init__(self):
         self.current = condition()
         self.pending_transition = None
@@ -172,7 +172,7 @@ class System05Double:
     def close(self):
         pass
 
-    def enable_transactional_system05(self):
+    def enable_transactional_monitor(self):
         pass
 
     def enable_etg_language_gate(self):
@@ -211,11 +211,11 @@ class System05Double:
         return self.current
 
 
-class System0Double:
+class PolicyDouble:
     """A coupled ingest/infer/pop/act adapter, intentionally ignorant of previews."""
 
     def __init__(self):
-        self.conditioner = System05Double()
+        self.conditioner = MonitorDouble()
         self.pending_actions = deque()
         self.step_count = self.inference_count = 0
         self.action_control_type = "qpos"
@@ -328,14 +328,14 @@ def publish_snapshot(session, reason):
         owner=session.owner,
         current_state=session.native.last_obs["states"].tolist(),
         current_eef=session._eef_summary(),
-        system05=session._condition_summary(),
-        system0_proposal=session._system0_proposal_summary(directory),
+        monitor=session._condition_summary(),
+        policy_proposal=session._policy_proposal_summary(directory),
         supervisor_event=deepcopy(session.current_event),
         images=images,
         remaining_steps=session.task.step_lim - session.task.take_action_cnt,
         observation_path=str(directory / "observation.json"),
         allowed_decisions=[
-            "keep_system0",
+            "keep_policy",
             "approve",
             "edit",
             "eef",
@@ -351,9 +351,9 @@ def publish_snapshot(session, reason):
     )
     packet["interaction_control_mode"] = "grasp_or_reviewed_press"
     session._open_stage_press_review(packet)
-    from event_trigger.engine.hybrid_session import system0_decisions
+    from event_trigger.engine.hybrid_session import policy_decisions
 
-    packet["allowed_decisions"] = system0_decisions(session.current_event)
+    packet["allowed_decisions"] = policy_decisions(session.current_event)
     if session._mixed_grasp_scope():
         from event_trigger.interaction_intent import press_outcome_arms
         from event_trigger.engine.press_intent import receipt_candidates
@@ -372,13 +372,13 @@ def publish_snapshot(session, reason):
             goals=deepcopy(session._mixed_grasp["goals"]),
             entry_step_id=session._mixed_grasp["entry_step_id"],
             policy_execution_limit=min(
-                32, packet["system0_proposal"]["execution_limit"]
+                32, packet["policy_proposal"]["execution_limit"]
             ),
             release_handback_options=deepcopy(
                 session._mixed_grasp["release_handback_options"]
             ),
         )
-        packet["allowed_decisions"] = system0_decisions(
+        packet["allowed_decisions"] = policy_decisions(
             session.current_event, grasp=session._mixed_grasp, step_id=packet["step_id"]
         )
     if session.awaiting_successor is not None:
@@ -404,12 +404,12 @@ def session_double(root, *, legacy_release_review=False):
         run_dir=Path(root),
         checkpoint=Path(root),
         progress_config=Path(root),
-        system0_review_prefix=32,
+        policy_review_prefix=32,
         task_name="generic_transfer",
     )
     session.output.mkdir(parents=True)
     session.native = EnvironmentDouble()
-    session.model = System0Double()
+    session.model = PolicyDouble()
     # Component tests exercise the original exact-prefix interaction contract.
     # Sparse press fixtures explicitly enable it; default-routing tests remove
     # this opt-out to exercise declaration-based activation across task names.
@@ -496,14 +496,14 @@ def mixed_response(session, mode, steps=2):
         mode=mode,
         request_id=session.request_id,
         reason="Use the current measured robot state and reviewed candidate",
-        proposal_id=session.packet["system0_proposal"]["proposal_id"],
+        proposal_id=session.packet["policy_proposal"]["proposal_id"],
         assessment=assessment(
             corrective=mode in ("edit", "eef"), step=session.task.take_action_cnt
         ),
     )
     if (
         mode in ("approve", "edit", "eef")
-        or mode == "keep_system0"
+        or mode == "keep_policy"
         and session.packet.get("mixed_control")
     ):
         result["steps"] = steps
@@ -526,7 +526,7 @@ def mixed_response(session, mode, steps=2):
             for (arm, pose) in session._eef_summary().items()
         }
     goals = (session.packet.get("mixed_control") or {}).get("goals", {})
-    if mode == "keep_system0" and "acquire" in goals.values():
+    if mode == "keep_policy" and "acquire" in goals.values():
         result["acquired_arms"] = [
             arm
             for arm, goal in goals.items()

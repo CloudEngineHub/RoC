@@ -169,7 +169,7 @@ def test_many_stage_corrections_remain_bounded_and_are_incremental(tmp_path):
     notes.write_text("".join(rows))
     atomic(tmp_path / "delegation/active_worker.json", {})
     first = d.acknowledged_memory(
-        tmp_path, dict(step_id=300, system05=dict(instance_id="stage"))
+        tmp_path, dict(step_id=300, monitor=dict(instance_id="stage"))
     )
     assert len(first["entries"]) == 2 and len(first["correction_index"]) == 8
     assert first["older_records_available"] and len(w.encoded(first)) < 10000
@@ -178,7 +178,7 @@ def test_many_stage_corrections_remain_bounded_and_are_incremental(tmp_path):
     ]["reason"].startswith("Public judgment")
     atomic(tmp_path / "delegation/active_worker.json", dict(memory_through=300))
     delta = d.acknowledged_memory(
-        tmp_path, dict(step_id=300, system05=dict(instance_id="stage"))
+        tmp_path, dict(step_id=300, monitor=dict(instance_id="stage"))
     )
     assert delta["entries"] == [] and delta["correction_index"] == []
 

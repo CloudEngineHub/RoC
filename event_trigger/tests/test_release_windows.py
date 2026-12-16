@@ -17,7 +17,7 @@ class ReleaseWindowTests(unittest.TestCase):
         s.task.take_action_cnt = s.model.step_count = 1
         s.task.ownrobot.state[[6, 13]] = [0.08, 1.0]
         s.native.last_obs = s.native.observation()
-        s._prepare_fresh_system0_proposal()
+        s._prepare_fresh_policy_proposal()
         for a in s.model.pending_actions:
             a[[6, 13]] = [0.08, 1.0]
         s._acquired_grasp_arms.add("left")
@@ -38,7 +38,7 @@ class ReleaseWindowTests(unittest.TestCase):
         )
         self.assertTrue(requires_action_prefix(packet["supervisor_event"]))
         self.assertEqual(packet["mixed_control"]["goals"], {"left": "release"})
-        self.assertNotIn("keep_system0", packet["allowed_decisions"])
+        self.assertNotIn("keep_policy", packet["allowed_decisions"])
         self.assertEqual(s.task.actuator_calls, [])
         self.assertEqual(s._acquired_grasp_arms, {"left"})
 
@@ -72,7 +72,7 @@ class ReleaseWindowTests(unittest.TestCase):
         self.assertEqual(len(s.mixed_grasp_events), 1)
         ticket = DecisionTicket(packet, composition().tool_specs(hybrid_direct=True))
         decision = {
-            k: mixed_response(s, "keep_system0")[k]
+            k: mixed_response(s, "keep_policy")[k]
             for k in ("mode", "reason", "assessment", "steps")
         }
         decision["release_outcomes"] = {"left": "released"}
@@ -87,7 +87,7 @@ class ReleaseWindowTests(unittest.TestCase):
         self.enter()
         s.task.take_action_cnt += 1
         s.publish("new physical observation without opening")
-        response = mixed_response(s, "keep_system0")
+        response = mixed_response(s, "keep_policy")
         response.update(evidence=evidence(s), release_outcomes={"left": "released"})
         with self.assertRaisesRegex(ValueError, "actual opening"):
             s.run_mixed_keep(response)
@@ -100,7 +100,7 @@ class ReleaseWindowTests(unittest.TestCase):
         for a in s.model.pending_actions:
             a[6] = 0.08
         s.publish("changed candidate still holding")
-        response = mixed_response(s, "keep_system0")
+        response = mixed_response(s, "keep_policy")
         response.update(evidence=evidence(s), release_outcomes={"left": "retained"})
         with patch.object(s, "run_until_event", return_value={"delegated": True}):
             s.run_mixed_keep(response)
@@ -147,7 +147,7 @@ class ReleaseWindowTests(unittest.TestCase):
         self.enter()
         s.task.take_action_cnt += 1
         packet = s.publish("still before pending release")
-        self.assertNotIn("keep_system0", packet["allowed_decisions"])
+        self.assertNotIn("keep_policy", packet["allowed_decisions"])
         self.assertEqual(
             packet["mixed_control"]["release_handback_options"], {"left": []}
         )
@@ -207,7 +207,7 @@ class ReleaseWindowTests(unittest.TestCase):
         s._next_event = s._operation_event()
         s.publish("both closing cues")
         s.run_approved_policy(mixed_response(s, "approve", 1))
-        response = mixed_response(s, "keep_system0")
+        response = mixed_response(s, "keep_policy")
         response.update(evidence=evidence(s), acquired_arms=["left"])
         response["assessment"]["execution_evidence"] = (
             "Left target retained; right hand empty and not required here"
@@ -217,7 +217,7 @@ class ReleaseWindowTests(unittest.TestCase):
         s.publish("holding continuation, other hand unchanged")
         response.update(
             request_id=s.request_id,
-            proposal_id=s.packet["system0_proposal"]["proposal_id"],
+            proposal_id=s.packet["policy_proposal"]["proposal_id"],
             evidence=evidence(s),
         )
         with patch.object(s, "run_until_event", return_value={"delegated": True}):
