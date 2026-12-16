@@ -12,7 +12,7 @@ For an execution error, the agent retains the current goal and corrects the moti
 
 The monitor and policy are trained on [RMBench demonstrations](https://huggingface.co/datasets/TianxingChen/RMBench).
 
-The monitor uses Qwen3-VL to encode visual history and completed subtasks. Training combines progress estimation, binary transition prediction, and language modeling for subtask generation.
+The online task-state monitor is initialized with pretrained weights from [Robometer](https://arxiv.org/abs/2603.02115). Its Qwen3-VL backbone encodes visual history and completed subtasks. Training combines progress estimation, binary transition prediction, and language modeling for subtask generation.
 
 The low-level policy jointly predicts future video and robot actions. Its video and action experts share attention over camera observations, visual memory, and the current instruction.
 
