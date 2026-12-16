@@ -5,13 +5,13 @@ The [MIT License](LICENSE) covers the RoC integration code and controller.
 | Component | Source | License |
 | --- | --- | --- |
 | Event Trigger control and actor transport | GPT-as-Policy / Robodojo-derived implementation | [MIT](event_trigger/licenses/policy-agent-MIT.txt) |
-| Video/action policy | FastWAM source implementation | [MIT](policy/LICENSE) |
+| Low-level policy | [FastWAM](policy/NOTICE.md) | [MIT](policy/LICENSE) |
 | Visual backbone, VAE and text-encoder utilities | Wan / DiffSynth-derived code | [Apache-2.0](policy/licenses/Apache-2.0.txt) |
 | Rotation conversion utilities | PyTorch3D | [BSD-3-Clause](policy/licenses/PyTorch3D-BSD.txt) |
 | Training utilities bearing NVIDIA headers | NVIDIA | [Apache-2.0](policy/licenses/Apache-2.0.txt) |
 | Monitor backbone wrappers, collator and progress utilities | [Robometer](https://github.com/robometer/robometer) | [MIT per upstream README](monitor/NOTICE.md) |
 
-The initial weights of the online task-state monitor come from [Robometer](https://arxiv.org/abs/2603.02115).
+The online task-state monitor and low-level policy are initialized with pretrained weights from [Robometer](https://arxiv.org/abs/2603.02115) and [FastWAM](https://arxiv.org/abs/2603.16666), respectively.
 
 The gripper geometry in `event_trigger/skills/hybrid-policy/robot_tool_anatomy.json` is derived from the ALOHA AgileX robot description in [RMBench](https://github.com/RoboTwin-Platform/RMBench).
 
