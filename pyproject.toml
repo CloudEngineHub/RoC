@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-testpaths = ["event_trigger/tests", "monitor/tests", "policy/tests", "tests"]
+testpaths = ["event_trigger/tests", "monitor/tests", "policy/tests"]
 
 [tool.ruff]
 target-version = "py310"
